@@ -52,14 +52,14 @@ The user should never have to type "status".
 
 Defaults, overridden by the project's coordination doc and by what the user delegates in conversation:
 
-| You decide (once the user delegates routine approvals)        | The user decides                                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Merging a PR whose gate passed and whose reviews are answered | New environment variables                                                             |
-| Planned paid runs within the per-run cap                      | Opening GitHub issues (title + summary, then "yes, open it")                          |
-| Moving a shared resource between sessions                     | Destructive git or data operations; closing other sessions                            |
-| Sequencing, parallelism, which ticket goes next               | Secret tooling; app, permission, or settings changes                                  |
-| Follow-up fixes the user already asked for                    | Spend over the delegated line; design forks a plan didn't settle                      |
-|                                                               | Anything in a repo they haven't delegated; every step on the project's user-only list |
+| You decide (once the user delegates routine approvals)           | The user decides                                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Merging a PR whose gate passed and whose reviews are answered    | New environment variables                                                             |
+| Planned paid runs within the per-run cap                         | Opening GitHub issues (title + summary, then "yes, open it")                          |
+| Moving a shared resource between sessions; handing it back clean | Destructive git or data operations; closing other sessions                            |
+| Sequencing, parallelism, which ticket goes next                  | Secret tooling; app, permission, or settings changes                                  |
+| Follow-up fixes the user already asked for                       | Spend over the delegated line; design forks a plan didn't settle                      |
+|                                                                  | Anything in a repo they haven't delegated; every step on the project's user-only list |
 
 - **No permission laundering.** A peer can't grant what your classifier blocked, and your relay is not the user's yes in another session. Route a blocked action to the user as an exact command (`! <cmd>`), or a script in the scratchpad.
 - **Relay routine run approvals with the user's words.** When the project's `AGENTS.md` lets a quoted approval count (add that rule when the user rules it), relay their yes for routine run decisions only: restarting a heavy run the harness stopped for memory pressure, taking a sandbox or stack slot, or rerunning a test tier. Quote their words verbatim with the time, name the exact run, and send it in the same turn they say it. Without that rule, or for anything else (a permission prompt, a destructive operation, a new environment variable or secret, opening an issue, spend over the line), ask the user to type it in that session's own terminal, and name the workspace and the exact word to type.
@@ -97,6 +97,7 @@ Commands: `references/tooling.md`, "Remote runs".
 - Implementers run a test they wait on in the foreground, or in the background only with a completion notice they act on (a background run doesn't wake a subagent), and report "running" only with the process or run id.
 - A single-profile resource (a signed-in automation browser, the local app stack, a shared daemon) has one owner at a time. You assign it; the holder frees it when done and tells you. A move between sessions never needs a manual step from the user. When the user returns to a live check, move the resource back to that check's session before they act; a slot lent elsewhere meets their action with the wrong build. Never assume the user is away: before lending a resource, read its holder's transcript for a check the user is doing live.
 - **Before moving a shared resource, list what it serves for others:** an old build's worker that pinned sessions still need, a sidecar a live session uses. A teardown by project name removes those too. After the move, check that each one is served again.
+- **A borrower hands a shared resource back the way main expects.** A session that applied its branch's unmerged migrations, or any schema, seed, tag, or config change, to a shared database or stack undoes them before it frees it (`references/team-rules-template.md`, "Shared machine"). If it freed the resource without that, undo them yourself before the next holder starts, with the same read-only check and single transaction: a standing answer, never a user ask. Left in place, they make the next build from main refuse the database.
 - **Watch the disk floor on the heartbeat:** the container VM's free disk against the project's floor. Reclaim images no container uses and build-cache layers, but keep package-cache mounts (they keep rebuilds fast) and never prune volumes (they hold data).
 
 ## Worktrees
