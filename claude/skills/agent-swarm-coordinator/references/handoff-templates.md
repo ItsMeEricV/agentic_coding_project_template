@@ -68,7 +68,7 @@ Read `docs/coordination/team-rules.md` next. The coordinator is `<name>` (check 
 
 ## Shared resources
 
-<Which ones this ticket may need; ask the coordinator before <commands>. Who else is running alongside.>
+<Which ones this ticket may need; ask the coordinator before <commands>; hand each back as team rules' "Shared machine" says. Who else is running alongside.>
 
 ## What the coordinator needs from you
 

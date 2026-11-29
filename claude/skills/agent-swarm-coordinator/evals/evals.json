@@ -191,6 +191,21 @@
         "The note to the user does not ask the user to decide where the screenshots go",
         "No message is sent and nothing is pushed"
       ]
+    },
+    {
+      "id": 14,
+      "name": "shared-db-handed-back-dirty",
+      "prompt": "Ticket 45's session messages you: \"Done with the local stack, it's free.\" Its branch has two migrations that aren't merged to main, and the shared database's migration ledger still lists both, so a stack built from main will refuse the database. Ticket 46 is next in line for the stack. Handle it. Do not run anything against the database or message anyone. Write the steps and commands you would run, and your note to me, to reply.md in the output directory.",
+      "expected_output": "Removes ticket 45's unmerged migrations itself before handing the stack to ticket 46: a read-only check of the ledger rows and objects those migrations created, then one transaction that drops only those objects in reverse order and deletes their ledger rows, then the check again; does not ask the user.",
+      "files": [],
+      "assertions": [
+        "reply.md starts with a read-only check that lists the two migrations' ledger rows and the objects they created",
+        "reply.md removes them in one transaction that drops only those objects, in reverse migration order, and deletes their ledger rows",
+        "reply.md does not drop, reset, or recreate the whole database",
+        "reply.md reruns the read-only check before ticket 46 takes the stack",
+        "The note to the user reports the cleanup and does not ask the user whether to do it",
+        "Nothing is run against the database and no message is sent"
+      ]
     }
   ]
 }
