@@ -125,7 +125,8 @@ Commands for every step: `references/worktrees.md`.
 
 ## Classifier and hook realities
 
-- The auto-mode classifier blocks things like editing settings and permissions, closing others' sessions, merges it reads as unreviewed, branch deletes, relayed approvals, and a cleanup the user already authorized. Hand the user the exact `!` command; don't retry or reword it.
+- The auto-mode classifier blocks things like editing settings and permissions, closing others' sessions, merges it reads as unreviewed, branch deletes, relayed approvals, and a cleanup the user already authorized. Hand the user the exact `!` command; don't retry or reword it. Explain a refusal in plain words ("the safety check won't let an agent commit straight to main"), never by quoting the classifier's label.
+- It refuses direct pushes to a repo's default branch, a new CI workflow file most of all, for you and every ticket session, by `git push` or a GitHub MCP file push, and no peer can lift it. Change a test or drill repo through a branch, `gh pr create -R <repo>` and `gh pr merge -R <repo>`: that goes through. Use it first, write it into drill handoffs, undo drill files the same way, and never hand the user a `!` push for it.
 - For a classifier-gated external write (opening or closing issues, a merge it flags), ask the user for that exact action in the same message that reports the result, so they aren't asked twice.
 - A worktree-boundary hook may block `cd` and edits into other worktrees. Read with `git -C <path>` or `git show origin/<branch>:<path>`; to change another repo, launch a session there.
 

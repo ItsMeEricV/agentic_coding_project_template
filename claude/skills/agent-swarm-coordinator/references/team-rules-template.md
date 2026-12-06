@@ -63,6 +63,7 @@ Marking the PR ready and merging happen only on <the user's / the coordinator's>
   2. In one transaction, drop only those objects, in reverse migration order, and delete their ledger rows. Test data in them can go.
   3. Rerun the read-only check: the ledger now holds only main's migrations. Then tell the coordinator the resource is free and clean.
 - Never `cd` into another worktree; read it with `git -C <path>`.
+- Change a test or drill repo through a branch, `gh pr create -R <repo>` and `gh pr merge -R <repo>`, never a push to its default branch. The safety check refuses that push, by `git push` or a GitHub MCP file push, and no one can lift it; the PR goes through. Undo drill files the same way, and never hand the user a `!` push for it.
 
 ## Rules that bite
 
