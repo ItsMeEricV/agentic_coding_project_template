@@ -56,6 +56,31 @@ run_case "cd .. escapes worktree -> block" \
 run_case "session cwd not in a repo -> allow" \
   "$nonrepo" "cd $main && npx prettier --write web/src/x.ts" 0
 
+# --- Bare-path writes, no cd -------------------------------------------------
+run_case "python heredoc write_text into other worktree -> block" \
+  "$wt" "python3 - <<'EOF'
+import pathlib
+pathlib.Path('$main/notes/x.md').write_text('hi')
+EOF" 2
+run_case "sed -i into other worktree -> block" \
+  "$wt" "sed -i '' 's/a/b/' $main/README.md" 2
+run_case "> redirect into other worktree -> block" \
+  "$wt" "echo hi > $main/f.txt" 2
+run_case "prettier --write into other worktree -> block" \
+  "$wt" "npx prettier --write $main/web/src/x.ts" 2
+run_case "git -C other commit -> block" \
+  "$wt" "git -C $main commit -m x" 2
+run_case "git -C other log -> allow" \
+  "$wt" "git -C $main log --oneline -5" 0
+run_case "cat other/f -> allow" \
+  "$wt" "cat $main/f.txt" 0
+run_case "read other, write /tmp -> allow" \
+  "$wt" "cat $main/f.txt > /tmp/out.txt && cp $main/f.txt $nonrepo/copy.txt" 0
+run_case "writes to /tmp -> allow" \
+  "$wt" "echo hi > /tmp/x.txt; python3 -c \"open('$nonrepo/y.txt', 'w').write('x')\"" 0
+run_case "writes inside own tree by absolute path -> allow" \
+  "$wt" "echo hi > $wt/web/src/x.ts && sed -i '' 's/a/b/' $wt/web/src/x.ts" 0
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "All cases passed."
