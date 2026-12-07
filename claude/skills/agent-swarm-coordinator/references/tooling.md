@@ -1,6 +1,6 @@
 # Coordinator tooling, and working without it
 
-SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it. Running inside T3 Code (`mcp__t3-code__*` tools present)? It is an experimental backend that replaces most of this table: read `t3.md` and use its column below.
+SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it. Running inside T3 Code (T3's `t3_thread_*` tools present)? It is an experimental backend that replaces most of this table: read `t3.md` and use its column below.
 
 | Job                                    | Tool                                   | T3 Code (experimental, `t3.md`)                                  | Without it                                                                                            |
 | -------------------------------------- | -------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
