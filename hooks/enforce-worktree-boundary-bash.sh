@@ -2,25 +2,31 @@
 # PreToolUse hook for Bash (pi: bash).
 #
 # Blocks a shell command that `cd`/`pushd`es into a DIFFERENT git worktree than
-# the session's cwd. This is the Bash-side companion to
-# enforce-worktree-boundary.sh (which guards the Edit/Write tools).
+# the session's cwd, or that writes to an absolute (or ~/) path inside one.
+# This is the Bash-side companion to enforce-worktree-boundary.sh (which guards
+# the Edit/Write tools).
 #
 # The trap it closes: a worktree agent runs
 #   cd /path/to/main-checkout && npx prettier --write web/src/foo.ts
 # so the mutating command operates on the main checkout, not the worktree edits,
 # silently. The edit-tool hook never sees this because it's a Bash call.
 #
-# Detection is on the mechanism of harm (a cd/pushd escaping the worktree), not
-# on classifying which commands mutate files — so there's no per-tool allowlist
-# to fall out of date. Reads elsewhere, /tmp, and non-repo dirs are allowed.
+# A cd/pushd escape is blocked whatever follows it. A bare path (no cd) is
+# blocked only when the command has a write signal for it — redirect, tee,
+# sed -i, cp/mv/rm/touch/mkdir/ln, --write/--fix, git -C <path> <mutating>, or
+# a script write (write_text, open(..., 'w'), writeFileSync, ...) anywhere in
+# the text, heredoc bodies included. Reads elsewhere, /tmp, and non-repo dirs
+# are allowed.
 #
 # Allowed:  no cd/pushd, or all cd targets stay in the session's worktree
-# Allowed:  cd into a dir outside any git repo (/tmp, ~/scratch, ...)
+# Allowed:  cd into, or writes to, a path outside any git repo (/tmp, ~/scratch)
+# Allowed:  reads of another worktree (cat, rg, git -C <path> log|status|diff)
 # Allowed:  session cwd not inside a git repo
 # Blocked:  cd/pushd into a different worktree (of the same or any repo)
+# Blocked:  a write to an absolute/~/ path inside a different worktree
 #
-# Not caught (accepted limitation): a bare absolute path with no cd, e.g.
-# `prettier --write /main/web/foo.ts`. Layer that only if it occurs in practice.
+# Not caught (accepted limitation): paths built at runtime — variables other
+# than $HOME, command substitution, string concatenation inside a script.
 #
 # Exit 2 + stderr is the documented PreToolUse blocking contract.
 
@@ -87,5 +93,114 @@ writes lands in the wrong checkout. Re-run it anchored to the session's worktree
 EOF
   exit 2
 done <<< "$segments"
+
+# --- Bare-path writes (no cd) ----------------------------------------------
+path_re='(~/|\$HOME/|\$\{HOME\}/|/)[^][:space:]'"'"'"`;|&<>(),]*'
+
+# Absolute-ish path tokens in $1: preceded by start, whitespace, quote, = ( < >.
+paths_in() {
+  printf '%s\n' "$1" | grep -oE "(^|[[:space:]'\"=(<>])$path_re" | sed -E 's#^[^/~$]##' || true
+}
+
+unquote() { local w=$1; w="${w#[\"\'(]}"; w="${w%[\"\')]}"; printf '%s' "$w"; }
+
+# Git toplevel of $1 (resolved through its nearest existing parent), or empty.
+root_of() {
+  local p=$1
+  case "$p" in
+    "~/"*) p="$HOME/${p#\~/}" ;;
+    '$HOME/'*) p="$HOME/${p#\$HOME/}" ;;
+    '${HOME}/'*) p="$HOME/${p#\$\{HOME\}/}" ;;
+  esac
+  while [ ! -e "$p" ]; do p=$(dirname "$p"); done
+  [ -d "$p" ] || p=$(dirname "$p")
+  git -C "$p" rev-parse --show-toplevel 2>/dev/null || true
+}
+
+# A script write anywhere marks every path in the command as written: the call
+# and its path literal are often on different lines of a heredoc.
+script_write_re='\.(write_text|write_bytes|touch|mkdir|unlink|rmdir|symlink_to)\(|open\([^)]*,[[:space:]]*(mode[[:space:]]*=[[:space:]]*)?['"'"'"][rbt+]*[wax]|(writeFileSync|appendFileSync|writeFile|appendFile|rmSync|mkdirSync|renameSync|unlinkSync|copyFileSync)\(|shutil\.|os\.(remove|unlink|rename|replace|makedirs|mkdir|rmdir)\('
+script_writes=0
+printf '%s\n' "$command" | grep -qE "$script_write_re" && script_writes=1
+
+written=""
+while IFS= read -r seg; do
+  seg_paths=$(paths_in "$seg")
+  [ -z "$seg_paths" ] && continue
+
+  if [ "$script_writes" = 1 ]; then written+="$seg_paths"$'\n'; continue; fi
+
+  # Redirect targets.
+  written+=$(printf '%s\n' "$seg" \
+    | grep -oE ">[>|]?[[:space:]]*['\"]?$path_re" \
+    | sed -E "s#^>[>|]?[[:space:]]*['\"]?##" || true)$'\n'
+
+  read -ra words <<< "$seg"
+  i=0
+  while [ "$i" -lt "${#words[@]}" ]; do
+    case "${words[$i]}" in
+      *=*|sudo|env|command|nohup|time|xargs) i=$((i + 1)) ;;
+      *) break ;;
+    esac
+  done
+  cmd=${words[$i]:-}
+  last=$(unquote "${words[${#words[@]}-1]}")
+
+  case "$cmd" in
+    tee|rm|rmdir|touch|mkdir|mv|truncate|chmod|chown|unlink)
+      written+="$seg_paths"$'\n' ;;
+    cp|ln|install|rsync)
+      written+="$last"$'\n' ;;
+    sed|perl)
+      [[ $seg =~ [[:space:]](-[a-zA-Z]*i|--in-place) ]] && written+="$seg_paths"$'\n' ;;
+    git)
+      # git [-c k=v] -C <path> <subcommand> [<sub-subcommand>]
+      c_path="" sub="" sub2=""
+      j=$((i + 1))
+      while [ "$j" -lt "${#words[@]}" ]; do
+        w=${words[$j]}
+        if [ "$w" = "-C" ]; then j=$((j + 1)); c_path=$(unquote "${words[$j]:-}")
+        elif [ "$w" = "-c" ]; then j=$((j + 1))
+        elif [[ $w == -* ]]; then :
+        elif [ -z "$sub" ]; then sub=$w
+        else sub2=$w; break
+        fi
+        j=$((j + 1))
+      done
+      if [ -n "$c_path" ]; then
+        case "$sub" in
+          add|commit|checkout|switch|reset|restore|merge|rebase|apply|cherry-pick|revert|am|rm|mv|clean|pull)
+            written+="$c_path"$'\n' ;;
+          stash) case "$sub2" in list|show) ;; *) written+="$c_path"$'\n' ;; esac ;;
+          worktree) case "$sub2" in remove|move|prune) written+="$c_path"$'\n' ;; esac ;;
+        esac
+      fi ;;
+  esac
+
+  # Formatter/linter write flags and find -delete apply to every path in the segment.
+  [[ $seg =~ (^|[[:space:]])(--write|--fix|-delete)([[:space:]=]|$) ]] && written+="$seg_paths"$'\n'
+done <<< "$segments"
+
+while IFS= read -r p; do
+  [ -z "$p" ] && continue
+  case "$p" in /*|"~/"*|'$HOME/'*|'${HOME}/'*) ;; *) continue ;; esac
+  p_root=$(root_of "$p")
+  [ -z "$p_root" ] && continue            # outside any repo -> allowed
+  [ "$p_root" = "$session_root" ] && continue
+
+  cat <<EOF >&2
+BLOCKED: cross-worktree write in a Bash command.
+
+  path:           $p
+  path's tree:    $p_root
+  session's tree: $session_root
+
+This command writes into a different git worktree than the session's. Change
+that repo from a session running in it, or through a PR. Bypass by
+unregistering this hook (Claude: ~/.claude/settings.json, pi:
+~/.pi/agent/extensions/pretooluse-hooks.ts).
+EOF
+  exit 2
+done <<< "$(printf '%s' "$written" | sort -u)"
 
 exit 0
