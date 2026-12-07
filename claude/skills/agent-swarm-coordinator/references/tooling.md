@@ -1,17 +1,17 @@
 # Coordinator tooling, and working without it
 
-SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it.
+SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it. Running inside T3 Code (`mcp__t3-code__*` tools present)? It is an experimental backend that replaces most of this table: read `t3.md` and use its column below.
 
-| Job                                    | Tool                                   | Without it                                                                                            |
-| -------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Open a terminal per session            | cmux, Supacode, herdr                  | `claude --bg` (background session), tmux, or the user pastes your launch command                      |
-| See live sessions                      | `ListAgents`                           | a status file per ticket (below)                                                                      |
-| Message a session                      | `SendMessage`                          | type into its terminal (`cmux send` / `tmux send-keys`), or a status file                             |
-| Know when a session idles              | `SendMessage … notify_when_idle: true` | heartbeat only                                                                                        |
-| Heartbeat                              | `CronCreate`                           | `/loop` (self-paced) or `ScheduleWakeup`; else report on each user turn and say monitoring is passive |
-| Reach the user away from the terminal  | `PushNotification`                     | the project's alert route (`AGENTS.md`, What to Watch)                                                |
-| Let the user follow a session remotely | Remote Control                         | skip; say so once                                                                                     |
-| Keep sessions in their own worktree    | worktree-boundary hook                 | the same rule, held by discipline                                                                     |
+| Job                                    | Tool                                   | T3 Code (experimental, `t3.md`)                                  | Without it                                                                                            |
+| -------------------------------------- | -------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Open a terminal per session            | cmux, Supacode, herdr                  | `t3_thread_launch` with its own worktree                         | `claude --bg` (background session), tmux, or the user pastes your launch command                      |
+| See live sessions                      | `ListAgents`                           | `t3_thread_list`                                                 | a status file per ticket (below)                                                                      |
+| Message a session                      | `SendMessage`                          | `t3_thread_send`                                                 | type into its terminal (`cmux send` / `tmux send-keys`), or a status file                             |
+| Know when a session idles              | `SendMessage … notify_when_idle: true` | none: the ticket messages you; `t3_thread_wait` for a short wait | heartbeat only                                                                                        |
+| Heartbeat                              | `CronCreate`                           | `schedule_task` bound to your own thread                         | `/loop` (self-paced) or `ScheduleWakeup`; else report on each user turn and say monitoring is passive |
+| Reach the user away from the terminal  | `PushNotification`                     | `PushNotification`                                               | the project's alert route (`AGENTS.md`, What to Watch)                                                |
+| Let the user follow a session remotely | Remote Control                         | the thread's `app.t3.codes` link                                 | skip; say so once                                                                                     |
+| Keep sessions in their own worktree    | worktree-boundary hook                 | the same hook (it loads in T3 threads)                           | the same rule, held by discipline                                                                     |
 
 ## Launching
 
@@ -30,6 +30,8 @@ TAB=$(supacode tab new -w "$WT" --background --title "<workspace name>" \
 - The worktree shows in Supacode's sidebar under its own name, with its own pane; the session runs there, not in the coordinator's tab strip.
 - Send the brief with `SendMessage` once the session's `ListAgents` row appears: Supacode has no send-text.
 - Close a finished one: close its tabs (`supacode tab list -w "$WT"`, then `tab close`), then `supacode worktree archive -w "$WT" --background`. Deleting the worktree from disk is the user's call.
+
+With T3 Code (experimental): one top-level thread per ticket, each in its own T3 worktree, launched with `t3_thread_launch` in `auto` mode. The recipe and its pitfalls are in `t3.md`.
 
 With herdr, or another worktree-aware terminal: the same shape through its own CLI (check `--help` first): create the worktree through it, then start the session in that worktree's pane.
 
