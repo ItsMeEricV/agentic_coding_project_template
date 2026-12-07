@@ -18,7 +18,7 @@ Tooling (cmux, `SendMessage`, `ListAgents`, `CronCreate`, Remote Control, the wo
 1. Read the project's coordination doc, its team rules, `AGENTS.md`, and the memory index.
 2. List every live session (`ListAgents`) and read each one's latest assistant message from its transcript (`references/tooling.md`), not from memory or a summary.
 3. Recreate the heartbeat: a recurring job every ~30 min, off the :00/:30 marks. It dies with your session. Its prompt holds the current state (done, active, next, open asks to the user); rewrite it whenever that changes.
-4. Subscribe to each active session's idle notice. The subscription is one-shot: re-subscribe after every notice.
+4. Subscribe to the idle notice of each session that is mid-work and could stall silently. The subscription is one-shot: re-subscribe after every notice while that still holds. Don't subscribe on a stand-down message, or when the session's next step is to message you anyway: its direct message arrives first, and the notice lands later about something already handled. A stale notice that still arrives gets a reply of a few words.
 5. Audit auto-spend: list every Git-connected integration (hosting builds, CI) and every workflow on push, pull_request, or schedule, with what one push triggers. Standing triggers can eat most of a CI budget unnoticed (`references/tooling.md`, "Remote runs").
 
 The user should never have to type "status".
@@ -93,6 +93,7 @@ Commands: `references/tooling.md`, "Remote runs".
 ## Shared machine
 
 - Only one heavy run (full check, integration tier, image build) at a time, through a lock, not a load check: every session sees "low load" and starts at once. `until mkdir /tmp/<project>-heavy.lock 2>/dev/null; do sleep 15; done`, released when the run ends, pass or fail. The project lists which commands count as heavy.
+- **Release only a lock you acquired.** Acquire as its own step, and set the release only after the acquire succeeded: `mkdir lock && …; rm -rf lock` deletes another session's lock when its own `mkdir` fails. Never remove a lock directory you didn't create; clearing a dead holder's lock is the heartbeat's job.
 - **A lock needs a live holder.** It records its holder's pid and start time; the heartbeat clears a lock whose holder process is gone and tells the holder. Implementer briefs say "lint and test only the packages you touch". Find a load spike's source by each heavy process's working directory. Commands: `references/tooling.md`, "Heavy lock".
 - Implementers run a test they wait on in the foreground, or in the background only with a completion notice they act on (a background run doesn't wake a subagent), and report "running" only with the process or run id.
 - A single-profile resource (a signed-in automation browser, the local app stack, a shared daemon) has one owner at a time. You assign it; the holder frees it when done and tells you. A move between sessions never needs a manual step from the user. When the user returns to a live check, move the resource back to that check's session before they act; a slot lent elsewhere meets their action with the wrong build. Never assume the user is away: before lending a resource, read its holder's transcript for a check the user is doing live.
@@ -110,9 +111,9 @@ Commands for every step: `references/worktrees.md`.
 - **Avoid a full install per subagent worktree** with Claude Code's `worktree.symlinkDirectories` setting when the project's dependency layout allows it (`references/worktrees.md` has the caveats).
 - **Clean up as you go:**
   - The ticket session removes each subagent worktree once that task's branch is merged into the ticket branch.
-  - You remove a ticket worktree once its PR merged and its session stood down: `git worktree remove <path>`, only when clean, never `--force` or a glob. Removing a clean worktree keeps its branch and commits.
-  - Cleanup is yours: do it, never hand the user a cleanup script. A branch `git cherry` shows with no `+` line holds nothing main lacks, so delete it: `git branch -d`, or `-D` when a squash or rebase merge makes `-d` refuse, and `git push origin --delete` for its remote. Only a branch with `+` lines (work main lacks) goes to the user, with its commit count.
-- **Sweep on the heartbeat:** list worktrees, check each for clean / merged / unpushed commits (`git cherry`), remove what's safe, and report the rest with the reason it stays.
+  - You remove a ticket worktree once its PR merged and its session stood down: `git worktree remove <path>`, only when clean, never `--force` or a glob. Ignored files don't block it; a lock (Supacode locks its worktrees) and a tool's edits to tracked files do (`references/worktrees.md`). Removing a clean worktree keeps its branch and commits.
+  - Cleanup is yours: do it, never hand the user a cleanup script. A branch has landed when its local tip is the head of a merged PR, or `git cherry` shows no `+` line: delete it (`git branch -D`, and `git push origin --delete` for its remote). `git cherry` alone misreads a multi-commit squash merge as unmerged, and `git branch -d` passes for any pushed branch. Only a branch that hasn't landed (work main lacks) goes to the user, with its commit count.
+- **Sweep on the heartbeat:** list worktrees, check each for clean / landed / unpushed commits (`references/worktrees.md`), remove what's safe, and report the rest with the reason it stays.
 
 ## Merges
 
@@ -155,7 +156,7 @@ Commands for every step: `references/worktrees.md`.
 | "The cause is probably X" (not reproduced)            | Relay it as a hypothesis; don't redesign on it     |
 | "Merge with `--delete-branch` to tidy up"             | Merge plain; delete the branch at cleanup          |
 | "The user can wait while the slot is lent out"        | Move it back to their session before they act      |
-| "I'll give the user a cleanup script"                 | `git cherry` shows no `+`: delete it yourself      |
+| "I'll give the user a cleanup script"                 | Landed per worktrees.md: delete it yourself        |
 | "The user said start all of them"                     | Count live sessions; queue past the cap            |
 | "The stack moved; the old holder's extras are fine"   | List what it served; check each runs again         |
 | "Every checker line passes, so it's ready"            | Read it as the user will; a contradiction fails it |

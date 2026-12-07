@@ -55,7 +55,7 @@ Marking the PR ready and merging happen only on <the user's / the coordinator's>
 
 ## Shared machine
 
-- Heavy runs (<list>) take the lock first: `until mkdir /tmp/<project>-heavy.lock 2>/dev/null; do sleep 15; done; echo "$$ $(ps -o lstart= -p $$ | xargs)" > /tmp/<project>-heavy.lock/holder`, and release it (`rm -f` the holder file, then `rmdir`) when the run ends, pass or fail.
+- Heavy runs (<list>) take the lock first: `until mkdir /tmp/<project>-heavy.lock 2>/dev/null; do sleep 15; done; echo "$$ $(ps -o lstart= -p $$ | xargs)" > /tmp/<project>-heavy.lock/holder`, and release it (`rm -f` the holder file, then `rmdir`) when the run ends, pass or fail. Acquire as its own step and release only a lock you acquired: never `mkdir … && run; rm -rf …`, which deletes another session's lock when your `mkdir` fails. Never remove a lock directory you didn't create.
 - Run a test you wait on in the foreground; if it would pass the tool timeout, split it. Run one in the background only with a completion notice you act on. Report "running" only with the process or run id.
 - <Shared resources: who may touch them, ask the coordinator before <commands>, and how to free one when done.>
 - Hand a shared resource back the way main expects: undo any seed, registry-tag, or config change you made, and remove your branch's unmerged migrations (or any schema change) from the shared database before you free it. This is a standing exception to the no-destructive-data rule below; if you skip it, the coordinator does it.

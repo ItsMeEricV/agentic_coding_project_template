@@ -61,12 +61,21 @@ After its PR merged and its session stood down:
 ```bash
 git -C <path> status --porcelain              # empty = clean
 git -C <main> fetch origin
-git -C <main> cherry origin/main <branch>     # lines starting "+" = commits not on main
+tip=$(git -C <main> rev-parse <branch>)
+gh pr list --head <branch> --state merged --json number,headRefOid \
+  --jq ".[] | select(.headRefOid == \"$tip\") | .number"   # a number = the tip is what merged
+git -C <main> cherry origin/main <branch>     # fallback: lines starting "+" = commits not on main
 git -C <main> worktree remove <path>
-git -C <main> branch -d <branch>
+git -C <main> branch -D <branch>
+git -C <main> push origin --delete <branch>
 ```
 
-`git cherry` compares patches, so it sees commits that landed through a squash or rebase merge as present (`-`) when the patch is unchanged. A merge-commit PR leaves `git branch -d` happy on its own. If `-d` refuses after a squash merge and `git cherry` shows only `-` lines, the commits are on main: run `git branch -D <branch>` yourself, and `git push origin --delete <branch>` for its remote. Only a branch with `+` lines goes to the user.
+**Landed** means the local tip is the head of a merged PR: everything on the branch went in with it, however it was merged. Check that first. `git cherry` compares each commit's patch with main, so a squash merge of several commits matches none of them and shows `+` for every one; it is the fallback for rebase or merge-commit merges and branches without a PR. A tip ahead of the merged PR's head holds unpushed or post-merge work: that branch goes to the user, with its commit count. `git branch -d` is no landed check: it passes for any branch that matches its upstream, merged or not.
+
+Ignored files (build output, `node_modules`, a tool's cache) don't block `worktree remove`. Two things that do:
+
+- **A lock.** Supacode `git worktree lock`s the worktrees it creates; remove says "cannot remove a locked working tree". Run `git -C <main> worktree unlock <path>` once the checks above pass, then remove. Never `remove -f -f`.
+- **A tool that edits tracked files in every new worktree.** graft adds a `.gitignore` line and a `.ignore` file, and its `graft/` cache is untracked until that line is committed, so `--porcelain` is never empty. Commit both files once per repo, on a branch through a PR; after that only the ignored `graft/` cache remains, which doesn't block.
 
 Merge the PR without `--delete-branch` (`gh pr merge <n> --squash`): that flag also removes the worktree the branch is checked out in, under a live session. The branch goes in this cleanup.
 
@@ -83,7 +92,7 @@ For each worktree other than `<main>`, in order:
 
 1. A live session still runs there (`ListAgents` cwd, or its terminal workspace) → keep.
 2. `git -C <path> status --porcelain` is non-empty → keep; report "dirty".
-3. `git -C <main> cherry origin/main <branch>` has `+` lines → keep; report "N commits not on main" (unpushed or unmerged work).
-4. Otherwise → `git worktree remove <path>` and `git branch -d <branch>`.
+3. Not landed (no merged PR whose head is the tip, and `git cherry` has `+` lines) → keep; report "N commits not on main" (unpushed or unmerged work).
+4. Otherwise → `git worktree remove <path>`, `git branch -D <branch>`, and delete its remote branch.
 
 Report one line: removed, kept with reasons. Entries whose directory is already gone show as `prunable`; `git worktree prune` clears them, on the user's yes.
