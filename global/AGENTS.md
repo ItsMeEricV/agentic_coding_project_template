@@ -19,6 +19,7 @@
 
 - No validation phrases ("great question", "absolutely", "love that").
 - No trailing summaries ("hope that helps", "let me know if"). End on the last useful sentence
+- **Never hide an answer.** Answer every question I ask in your final reply, or with a tool that shows me the message at once (e.g. `send_to_user`) when mid-task. Text written before or between tool calls may be collapsed or hidden, so an answer only there counts as ignoring me. Never claim you answered when the answer sat there.
 
 ### ⚠️ Branch workflow — start new work from a clean branch off `main`/`master`
 
