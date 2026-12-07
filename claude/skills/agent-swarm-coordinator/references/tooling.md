@@ -1,6 +1,6 @@
 # Coordinator tooling, and working without it
 
-SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it. Running inside T3 Code (T3's `t3_thread_*` tools present)? It is an experimental backend that replaces most of this table: read `t3.md` and use its column below.
+SKILL.md says what to do; this file says which tool does it and what replaces a missing one. Check what you have with a single `ToolSearch` (`select:SendMessage,ListAgents,CronCreate,CronList,CronDelete,PushNotification`) and `command -v cmux` before planning around any of it. `../scripts/coordinator-backend` says which backend you are on, and its mechanics beat a launch step written anywhere else, a project's coordination doc included. `t3` is an experimental backend that replaces most of this table: read `t3.md` and use its column below.
 
 | Job                                    | Tool                                   | T3 Code (experimental, `t3.md`)                                  | Without it                                                                                            |
 | -------------------------------------- | -------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@ TAB=$(supacode tab new -w "$WT" --background --title "<workspace name>" \
 - Send the brief with `SendMessage` once the session's `ListAgents` row appears: Supacode has no send-text.
 - Close a finished one: close its tabs (`supacode tab list -w "$WT"`, then `tab close`), then `supacode worktree archive -w "$WT" --background`. Deleting the worktree from disk is the user's call.
 
-With T3 Code (experimental): one top-level thread per ticket, each in its own T3 worktree, launched with `t3_thread_launch` in `auto` mode. The recipe and its pitfalls are in `t3.md`.
+With T3 Code (experimental; the `hooks/enforce-t3-backend.sh` hook, where installed, refuses the Supacode and cmux CLIs, `CronCreate`, and `ListAgents`): one top-level thread per ticket, each in its own T3 worktree, launched with `t3_thread_launch` in `auto` mode. The recipe and its pitfalls are in `t3.md`.
 
 With herdr, or another worktree-aware terminal: the same shape through its own CLI (check `--help` first): create the worktree through it, then start the session in that worktree's pane.
 

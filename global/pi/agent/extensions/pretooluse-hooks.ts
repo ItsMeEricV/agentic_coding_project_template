@@ -22,7 +22,7 @@ const HOOK_DIR = join(homedir(), '.claude', 'hooks');
 const GUARDS: Record<string, string[]> = {
   edit: ['enforce-worktree-boundary.sh'],
   write: ['enforce-worktree-boundary.sh'],
-  bash: ['enforce-worktree-boundary-bash.sh'],
+  bash: ['enforce-worktree-boundary-bash.sh', 'enforce-t3-backend.sh'],
 };
 
 // The scripts match on Claude's tool names, so report those rather than pi's.

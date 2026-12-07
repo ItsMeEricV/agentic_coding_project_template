@@ -12,7 +12,7 @@ Another path is fine if `AGENTS.md` names it. Together with the skill they must 
 | #   | The project must say                                                                                                                             | Required              | The skill's default when absent                                                                 |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------- |
 | 1   | Where the roadmap, plans, and decision records live                                                                                              | yes                   | —                                                                                               |
-| 2   | Worktree path and branch naming; where the coordinator runs                                                                                      | no                    | sibling `<repo>-<topic>` on `<user prefix>-<topic>`; coordinator in the main checkout on `main` |
+| 2   | Worktree path, branch, and session naming; where the coordinator runs                                                                            | no                    | sibling `<repo>-<topic>` on `<user prefix>-<topic>`; coordinator in the main checkout on `main` |
 | 3   | Where handoffs live and which templates they start from                                                                                          | no                    | `.handoffs/` (gitignored), `handoff-templates.md`                                               |
 | 4   | Machine caps: live ticket sessions, subagent worktrees per session                                                                               | yes                   | 3 subagent worktrees per session; no default for sessions                                       |
 | 5   | The heavy-run lock path and which commands count as heavy                                                                                        | yes                   | —                                                                                               |
@@ -31,6 +31,7 @@ Rules of thumb for both docs:
 - **Facts and commands, not narrative.** A ruling gets its date and one line of why; the war story stays in memory or git.
 - **Edit in place.** A new ruling replaces the old line; don't append a correction below it.
 - **Never restate a skill.** Point at it by name. A stale copy outlives the skill.
+- **Project facts only: naming, caps, cleanup.** No launch, messaging, or heartbeat commands, and no terminal named as the way to run sessions: the skill's `scripts/coordinator-backend` picks the backend and its reference owns the mechanics. A project doc that hardcodes one tool keeps using it after the user has moved.
 - **Under ~80 lines each.** Past that, split by area and link.
 
 ## Template: `docs/coordination/coordinator.md`
@@ -48,7 +49,8 @@ The <project> half of the coordinator's job; the generic half is the `agent-swar
 
 - Roadmap: `<path>`. Plans: `<dir>`. Decisions: `<dir>`.
 - Handoffs: `.handoffs/<wave>/handoff-ticket-<n>[-plan].md`, from the skill's templates, pointing at `docs/coordination/team-rules.md`.
-- Worktrees: `<parent dir>/<repo>-<topic>`, branch `<prefix>-<topic>`. The coordinator runs in `<main checkout>` on `main`.
+- Naming: session `<Project> T<n> <topic>`, worktree `<parent dir>/<repo>-<topic>` (where the backend lets you choose), branch `<prefix>-<topic>`. The coordinator runs in `<main checkout>` on `main`.
+- Cleanup beyond the skill's sweep: <per-worktree databases, containers, or none>.
 
 ## Machine
 

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Prints the coordinator's backend (t3, cmux, supacode, terminal) and the one
+# reference to read for it, and warns when this skill's checkout is behind
+# origin/main. Always exits 0.
+
+set -uo pipefail
+
+skill_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+
+# T3 first: its threads can inherit the variables of the terminal that started it.
+if [ -n "${T3CODE_THREAD_ID:-}" ]; then
+  backend=t3
+elif [ -n "${CMUX_WORKSPACE_ID:-}" ]; then
+  backend=cmux
+elif [ -n "${SUPACODE_SOCKET_PATH:-}" ]; then
+  backend=supacode
+else
+  backend=terminal
+fi
+
+reference=tooling.md
+[ "$backend" = t3 ] && reference=t3.md
+
+echo "backend: $backend"
+echo "reference: $skill_dir/references/$reference"
+
+root=$(git -C "$skill_dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+# macOS has no `timeout`; perl's alarm bounds the fetch.
+stale=""
+GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
+  perl -e 'alarm shift; exec @ARGV' 8 \
+  git -C "$root" fetch --quiet origin main >/dev/null 2>&1 ||
+  stale=" (fetch failed, so this uses the last fetched origin/main)"
+
+behind=$(git -C "$root" rev-list --count HEAD..origin/main 2>/dev/null) || exit 0
+if [ "$behind" -gt 0 ]; then
+  echo "warning: the skill checkout $root is $behind commit(s) behind origin/main$stale. Tell the user before relying on this skill."
+elif [ -n "$stale" ]; then
+  echo "warning: could not check whether the skill checkout $root is current$stale."
+fi

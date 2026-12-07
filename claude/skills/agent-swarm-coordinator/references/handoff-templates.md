@@ -13,7 +13,7 @@ Before writing one:
 ```markdown
 # Planning handoff: ticket <n>, <title> (#<issue>)
 
-You write the plan for ticket <n>. You do not execute any task. The coordinator is `<name>` in `<main checkout>` on `main`; reach it with `SendMessage` (check the name with `ListAgents` if a send fails).
+You write the plan for ticket <n>. You do not execute any task. The coordinator is `<name>` in `<main checkout>` on `main`; reach it with `SendMessage` (check the name with `ListAgents` if a send fails; in T3, `t3_thread_send` to `<thread id>`).
 
 - Worktree `<path>`, branch `<branch>`, cut from `main` at <sha>. Never `cd` into another worktree; read other branches with `git show origin/<branch>:<path>`.
 - Plan file: `<path>`, written with `<planning skill>`. <Roadmap row / wave table updates.>
@@ -55,7 +55,7 @@ See `docs/coordination/team-rules.md`, "Rules that bite".
 ```markdown
 # Execution handoff: ticket <n>, <title> (#<issue>)
 
-Read `docs/coordination/team-rules.md` next. The coordinator is `<name>` (check with `ListAgents`).
+Read `docs/coordination/team-rules.md` next. The coordinator is `<name>` (check with `ListAgents`; in T3, thread `<thread id>`, reached with `t3_thread_send`).
 
 - Worktree `<path>`, branch `<branch>` (plan <sha>; merge `origin/main` first, it has moved to <sha> or later).
 - Plan: `<path>`, Tasks <range>. Models and parallel groups as the plan marks them<: …>.
@@ -107,7 +107,7 @@ You are the coordinating session for <project>. Load the `agent-swarm-coordinato
 
 ## First steps
 
-1. List live sessions and read each one's latest message from its transcript.
+1. Run the skill's `scripts/coordinator-backend`, then list live sessions and read each one's latest message.
 2. Recreate the heartbeat and the idle subscriptions.
 3. Run the worktree sweep.
 ```
