@@ -109,15 +109,17 @@ cmux send-key --workspace <ref> Enter
 
 ## Heavy lock
 
-The lock directory holds its holder's pid and start time, so a crashed holder is detectable:
+The lock directory holds its holder's pid and start time, so a crashed holder is detectable. The release trap is set only after `mkdir` succeeded, so a failed acquire never deletes another session's lock:
 
 ```bash
 lock=/tmp/<project>-heavy.lock
-until mkdir "$lock" 2>/dev/null; do sleep 15; done
+until mkdir "$lock" 2>/dev/null; do sleep 15; done    # or `mkdir "$lock" || exit 0` to skip instead of wait
+trap 'rm -f "$lock/holder"; rmdir "$lock"' EXIT
 echo "$$ $(ps -o lstart= -p $$ | xargs)" > "$lock/holder"
 # ... heavy run ...
-rm -f "$lock/holder"; rmdir "$lock"
 ```
+
+Never `rm` a lock directory you didn't create. A dead holder's lock is cleared only by the stale check below.
 
 Stale check, run on each heartbeat: the lock is stale when the recorded pid is gone or now belongs to another process.
 
