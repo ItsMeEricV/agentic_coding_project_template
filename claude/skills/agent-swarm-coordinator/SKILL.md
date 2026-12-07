@@ -112,8 +112,8 @@ Commands for every step: `references/worktrees.md`.
 - **Clean up as you go:**
   - The ticket session removes each subagent worktree once that task's branch is merged into the ticket branch.
   - You remove a ticket worktree once its PR merged and its session stood down: `git worktree remove <path>`, only when clean, never `--force` or a glob. Ignored files don't block it; a lock (Supacode locks its worktrees) and a tool's edits to tracked files do (`references/worktrees.md`). Removing a clean worktree keeps its branch and commits.
-  - Cleanup is yours: do it, never hand the user a cleanup script. A branch `git cherry` shows with no `+` line holds nothing main lacks, so delete it: `git branch -d`, or `-D` when a squash or rebase merge makes `-d` refuse, and `git push origin --delete` for its remote. Only a branch with `+` lines (work main lacks) goes to the user, with its commit count.
-- **Sweep on the heartbeat:** list worktrees, check each for clean / merged / unpushed commits (`git cherry`), remove what's safe, and report the rest with the reason it stays.
+  - Cleanup is yours: do it, never hand the user a cleanup script. A branch has landed when its local tip is the head of a merged PR, or `git cherry` shows no `+` line: delete it (`git branch -D`, and `git push origin --delete` for its remote). `git cherry` alone misreads a multi-commit squash merge as unmerged, and `git branch -d` passes for any pushed branch. Only a branch that hasn't landed (work main lacks) goes to the user, with its commit count.
+- **Sweep on the heartbeat:** list worktrees, check each for clean / landed / unpushed commits (`references/worktrees.md`), remove what's safe, and report the rest with the reason it stays.
 
 ## Merges
 
@@ -156,7 +156,7 @@ Commands for every step: `references/worktrees.md`.
 | "The cause is probably X" (not reproduced)            | Relay it as a hypothesis; don't redesign on it     |
 | "Merge with `--delete-branch` to tidy up"             | Merge plain; delete the branch at cleanup          |
 | "The user can wait while the slot is lent out"        | Move it back to their session before they act      |
-| "I'll give the user a cleanup script"                 | `git cherry` shows no `+`: delete it yourself      |
+| "I'll give the user a cleanup script"                 | Landed per worktrees.md: delete it yourself        |
 | "The user said start all of them"                     | Count live sessions; queue past the cap            |
 | "The stack moved; the old holder's extras are fine"   | List what it served; check each runs again         |
 | "Every checker line passes, so it's ready"            | Read it as the user will; a contradiction fails it |
