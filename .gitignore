@@ -54,8 +54,11 @@ coverage/
 /graft/
 
 # Written into claude/skills/ by tools via the ~/.claude/skills symlink
+/claude/skills/.trash/
 /claude/skills/synced/
 /claude/skills/sentry-cli/
+/claude/skills/supacode-cli/
+/claude/skills/supacode-deeplinks/
 /claude/skills/trail/
 
 # deep-research skill output
