@@ -18,7 +18,7 @@ Tooling (cmux, `SendMessage`, `ListAgents`, `CronCreate`, Remote Control, the wo
 1. Read the project's coordination doc, its team rules, `AGENTS.md`, and the memory index.
 2. List every live session (`ListAgents`) and read each one's latest assistant message from its transcript (`references/tooling.md`), not from memory or a summary.
 3. Recreate the heartbeat: a recurring job every ~30 min, off the :00/:30 marks. It dies with your session. Its prompt holds the current state (done, active, next, open asks to the user); rewrite it whenever that changes.
-4. Subscribe to each active session's idle notice. The subscription is one-shot: re-subscribe after every notice.
+4. Subscribe to the idle notice of each session that is mid-work and could stall silently. The subscription is one-shot: re-subscribe after every notice while that still holds. Don't subscribe on a stand-down message, or when the session's next step is to message you anyway: its direct message arrives first, and the notice lands later about something already handled. A stale notice that still arrives gets a reply of a few words.
 5. Audit auto-spend: list every Git-connected integration (hosting builds, CI) and every workflow on push, pull_request, or schedule, with what one push triggers. Standing triggers can eat most of a CI budget unnoticed (`references/tooling.md`, "Remote runs").
 
 The user should never have to type "status".
