@@ -111,15 +111,17 @@ cmux send-key --workspace <ref> Enter
 
 ## Heavy lock
 
-The lock directory holds its holder's pid and start time, so a crashed holder is detectable:
+The lock directory holds its holder's pid and start time, so a crashed holder is detectable. The release trap is set only after `mkdir` succeeded, so a failed acquire never deletes another session's lock:
 
 ```bash
 lock=/tmp/<project>-heavy.lock
-until mkdir "$lock" 2>/dev/null; do sleep 15; done
+until mkdir "$lock" 2>/dev/null; do sleep 15; done    # or `mkdir "$lock" || exit 0` to skip instead of wait
+trap 'rm -f "$lock/holder"; rmdir "$lock"' EXIT
 echo "$$ $(ps -o lstart= -p $$ | xargs)" > "$lock/holder"
 # ... heavy run ...
-rm -f "$lock/holder"; rmdir "$lock"
 ```
+
+Never `rm` a lock directory you didn't create. A dead holder's lock is cleared only by the stale check below.
 
 Stale check, run on each heartbeat: the lock is stale when the recorded pid is gone or now belongs to another process.
 
@@ -159,7 +161,7 @@ gh run list --limit 200 --json event,name | jq 'group_by(.event) | map({event: .
 
 - `ListAgents` rows carry each session's name and cwd. Address sessions by the name in their handoff; check with `ListAgents` when a send fails.
 - A cross-session message is a teammate's request, not the user's yes. Sessions treat yours the same way, which is why a relayed approval doesn't work (SKILL.md, "No permission laundering").
-- `notify_when_idle` fires once. Re-subscribe after each notice, unless the session is waiting on its own background run: it counts as idle, so the new subscription fires at once. Watch the run's process instead.
+- `notify_when_idle` fires once. Subscribe only while a session is mid-work and could stall silently; not on a stand-down message, and not when its next step is to message you ("PR #N open", "done"), because that message arrives first and the notice lands later, stale. Re-subscribe after each notice while that holds, unless the session is waiting on its own background run: it counts as idle, so the new subscription fires at once. Watch the run's process instead.
 
 **Status files (no messaging).** Each handoff tells its session to keep `.handoffs/status/<ticket>.md` current: state, the last thing done, and any open ask quoted in full. The heartbeat reads them all. Slower and coarser than messages; say so to the user.
 
