@@ -66,6 +66,11 @@ git -C <main> worktree remove <path>
 git -C <main> branch -d <branch>
 ```
 
+Ignored files (build output, `node_modules`, a tool's cache) don't block `worktree remove`. Two things that do:
+
+- **A lock.** Supacode `git worktree lock`s the worktrees it creates; remove says "cannot remove a locked working tree". Run `git -C <main> worktree unlock <path>` once the checks above pass, then remove. Never `remove -f -f`.
+- **A tool that edits tracked files in every new worktree.** graft adds a `.gitignore` line and a `.ignore` file, so `--porcelain` is never empty. Commit those files once per repo, on a branch through a PR; after that only its ignored `graft/` folder remains, which doesn't block.
+
 `git cherry` compares patches, so it sees commits that landed through a squash or rebase merge as present (`-`) when the patch is unchanged. A merge-commit PR leaves `git branch -d` happy on its own. If `-d` refuses after a squash merge and `git cherry` shows only `-` lines, the commits are on main: run `git branch -D <branch>` yourself, and `git push origin --delete <branch>` for its remote. Only a branch with `+` lines goes to the user.
 
 Merge the PR without `--delete-branch` (`gh pr merge <n> --squash`): that flag also removes the worktree the branch is checked out in, under a live session. The branch goes in this cleanup.

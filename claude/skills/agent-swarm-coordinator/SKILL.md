@@ -111,7 +111,7 @@ Commands for every step: `references/worktrees.md`.
 - **Avoid a full install per subagent worktree** with Claude Code's `worktree.symlinkDirectories` setting when the project's dependency layout allows it (`references/worktrees.md` has the caveats).
 - **Clean up as you go:**
   - The ticket session removes each subagent worktree once that task's branch is merged into the ticket branch.
-  - You remove a ticket worktree once its PR merged and its session stood down: `git worktree remove <path>`, only when clean, never `--force` or a glob. Removing a clean worktree keeps its branch and commits.
+  - You remove a ticket worktree once its PR merged and its session stood down: `git worktree remove <path>`, only when clean, never `--force` or a glob. Ignored files don't block it; a lock (Supacode locks its worktrees) and a tool's edits to tracked files do (`references/worktrees.md`). Removing a clean worktree keeps its branch and commits.
   - Cleanup is yours: do it, never hand the user a cleanup script. A branch `git cherry` shows with no `+` line holds nothing main lacks, so delete it: `git branch -d`, or `-D` when a squash or rebase merge makes `-d` refuse, and `git push origin --delete` for its remote. Only a branch with `+` lines (work main lacks) goes to the user, with its commit count.
 - **Sweep on the heartbeat:** list worktrees, check each for clean / merged / unpushed commits (`git cherry`), remove what's safe, and report the rest with the reason it stays.
 
