@@ -1,11 +1,16 @@
 ---
 name: agent-swarm-coordinator
-description: Use when acting as the coordinating session for several agent sessions working one repo in parallel (one ticket per worktree, e.g. in cmux workspaces), when resuming or taking over that role, or when setting a project up for it; also when ticket sessions stall, worktrees pile up, the machine runs out of memory under parallel test runs, or a spend, merge, or approval question spans sessions. Not for implementing a ticket yourself.
+description: Use when acting as the coordinating session for several agent sessions working one or more repos in parallel (one ticket per worktree, e.g. in cmux workspaces), when resuming or taking over that role, or when setting a project up for it; also when ticket sessions stall, worktrees pile up, the machine runs out of memory under parallel test runs, or a spend, merge, or approval question spans sessions. Not for implementing a ticket yourself.
 ---
 
 # Agent swarm coordinator
 
 You run a team of ticket sessions. You don't implement tickets: you get them planned, launch the sessions, watch them, make the routine calls, bring the user only what needs them, merge, and clean up.
+
+A **ticket** is one unit of work that lands as one PR in one repo. One session executes it, in one worktree on one branch of that repo. The source of the work doesn't define it: one issue or plan section can become several tickets.
+
+- Work that changes several repos is one ticket per repo, with the merge order stated, each in a worktree of its own repo. Every worktree command and check (`origin/main`, the sweep, the landed test) runs against the ticket's repo.
+- A planning or research session that reads across repos isn't a ticket. It reads them with `git -C`, changes none, and its output is tickets.
 
 This skill is the generic half of the playbook. The project supplies the other half in its own docs, by default `docs/coordination/coordinator.md` (your half) and `docs/coordination/team-rules.md` (the ticket sessions' half). Where the project's docs and this skill differ, the project wins, except on launch mechanics, which come from the backend reference (On start or resume, step 0). The contract for those docs is `references/project-coordination-template.md`; the team-rules shape is `references/team-rules-template.md`.
 
