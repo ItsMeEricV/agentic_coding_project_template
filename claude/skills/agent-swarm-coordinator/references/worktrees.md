@@ -90,7 +90,7 @@ git -C <main> worktree list --porcelain
 
 For each worktree other than `<main>`, in order:
 
-1. A live session still runs there (`ListAgents` cwd, or its terminal workspace) → keep.
+1. A live session still runs there (`ListAgents` cwd, its terminal workspace, or a T3 thread's `worktreePath`) → keep.
 2. `git -C <path> status --porcelain` is non-empty → keep; report "dirty".
 3. Not landed (no merged PR whose head is the tip, and `git cherry` has `+` lines) → keep; report "N commits not on main" (unpushed or unmerged work).
 4. Otherwise → `git worktree remove <path>`, `git branch -D <branch>`, and delete its remote branch.

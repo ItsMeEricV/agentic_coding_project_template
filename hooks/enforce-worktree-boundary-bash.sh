@@ -21,6 +21,8 @@
 # Allowed:  no cd/pushd, or all cd targets stay in the session's worktree
 # Allowed:  cd into, or writes to, a path outside any git repo (/tmp, ~/scratch)
 # Allowed:  reads of another worktree (cat, rg, git -C <path> log|status|diff)
+# Allowed:  git -C <main checkout> pull --ff-only [-q], when that checkout is
+#           on main/master with no uncommitted changes (keeps ~/.claude live)
 # Allowed:  session cwd not inside a git repo
 # Blocked:  cd/pushd into a different worktree (of the same or any repo)
 # Blocked:  a write to an absolute/~/ path inside a different worktree
@@ -117,6 +119,24 @@ root_of() {
   git -C "$p" rev-parse --show-toplevel 2>/dev/null || true
 }
 
+# True when `git -C $1 pull $2...` is a bare fast-forward of a clean main
+# checkout: args are --ff-only plus optional -q, $1 is the repo's primary
+# worktree (not a linked one), on main/master, with no uncommitted changes.
+ff_pull_ok() {
+  local p=$1 a ff=0 top common branch; shift
+  for a in "$@"; do
+    case "$a" in --ff-only) ff=1 ;; -q|--quiet) ;; *) return 1 ;; esac
+  done
+  [ "$ff" = 1 ] || return 1
+  case "$p" in "~/"*) p="$HOME/${p#\~/}" ;; '$HOME/'*) p="$HOME/${p#\$HOME/}" ;; esac
+  top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || return 1
+  common=$(git -C "$p" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  [ "$(cd "$top" && pwd -P)" = "$(cd "$(dirname "$common")" && pwd -P)" ] || return 1
+  branch=$(git -C "$p" symbolic-ref --short -q HEAD) || return 1
+  case "$branch" in main|master) ;; *) return 1 ;; esac
+  [ -z "$(git -C "$p" status --porcelain --untracked-files=no)" ]
+}
+
 # A script write anywhere marks every path in the command as written: the call
 # and its path literal are often on different lines of a heredoc.
 script_write_re='\.(write_text|write_bytes|touch|mkdir|unlink|rmdir|symlink_to)\(|open\([^)]*,[[:space:]]*(mode[[:space:]]*=[[:space:]]*)?['"'"'"][rbt+]*[wax]|(writeFileSync|appendFileSync|writeFile|appendFile|rmSync|mkdirSync|renameSync|unlinkSync|copyFileSync)\(|shutil\.|os\.(remove|unlink|rename|replace|makedirs|mkdir|rmdir)\('
@@ -155,19 +175,22 @@ while IFS= read -r seg; do
       [[ $seg =~ [[:space:]](-[a-zA-Z]*i|--in-place) ]] && written+="$seg_paths"$'\n' ;;
     git)
       # git [-c k=v] -C <path> <subcommand> [<sub-subcommand>]
-      c_path="" sub="" sub2=""
+      c_path="" sub="" sub2="" sub_j=0
       j=$((i + 1))
       while [ "$j" -lt "${#words[@]}" ]; do
         w=${words[$j]}
         if [ "$w" = "-C" ]; then j=$((j + 1)); c_path=$(unquote "${words[$j]:-}")
         elif [ "$w" = "-c" ]; then j=$((j + 1))
         elif [[ $w == -* ]]; then :
-        elif [ -z "$sub" ]; then sub=$w
+        elif [ -z "$sub" ]; then sub=$w; sub_j=$j
         else sub2=$w; break
         fi
         j=$((j + 1))
       done
       if [ -n "$c_path" ]; then
+        if [ "$sub" = pull ] && ff_pull_ok "$c_path" "${words[@]:$((sub_j + 1))}"; then
+          sub=""
+        fi
         case "$sub" in
           add|commit|checkout|switch|reset|restore|merge|rebase|apply|cherry-pick|revert|am|rm|mv|clean|pull)
             written+="$c_path"$'\n' ;;

@@ -13,7 +13,7 @@ Read this after your ticket's handoff. The handoff wins where they differ.
 
 ## Who you are
 
-You execute one ticket in your own worktree and branch, named in your handoff. The coordinating session is `<name>`, in `<main checkout>` on `main`; find it with `ListAgents` and reach it with `SendMessage`. Send it: cross-ticket questions, "a task landed that another ticket relies on", "PR opened", "merged", and anything about a shared resource. Ask rulings only the user can give in your own terminal; the user watches it.
+You execute one ticket in your own worktree and branch, named in your handoff. The coordinating session is `<name>`, in `<main checkout>` on `main`; find it with `ListAgents` and reach it with `SendMessage` (in T3, `t3_thread_send` to the thread id in your handoff). Send it: cross-ticket questions, "a task landed that another ticket relies on", "PR opened", "merged", and anything about a shared resource. Ask rulings only the user can give in your own terminal; the user watches it.
 
 ## Before anything
 
