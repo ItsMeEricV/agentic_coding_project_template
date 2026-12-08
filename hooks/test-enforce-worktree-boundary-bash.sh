@@ -81,6 +81,30 @@ run_case "writes to /tmp -> allow" \
 run_case "writes inside own tree by absolute path -> allow" \
   "$wt" "echo hi > $wt/web/src/x.ts && sed -i '' 's/a/b/' $wt/web/src/x.ts" 0
 
+# --- Fast-forward pull of a clean main checkout --------------------------------
+branch=$(git -C "$main" symbolic-ref --short HEAD)   # main or master per git config
+run_case "git -C main pull --ff-only (clean, on $branch) -> allow" \
+  "$wt" "git -C $main pull --ff-only" 0
+run_case "git -C main pull -q --ff-only -> allow" \
+  "$wt" "git -C $main pull -q --ff-only && git -C $main log --oneline -1" 0
+run_case "git -C main pull (no --ff-only) -> block" \
+  "$wt" "git -C $main pull" 2
+run_case "git -C main pull --ff-only origin other -> block" \
+  "$wt" "git -C $main pull --ff-only origin other" 2
+other_wt="$tmp/other-wt"
+git -C "$main" worktree add -q "$other_wt" -b other
+run_case "git -C linked worktree pull --ff-only -> block" \
+  "$wt" "git -C $other_wt pull --ff-only" 2
+echo dirty > "$main/tracked.txt"
+git -C "$main" add tracked.txt
+run_case "git -C main pull --ff-only with staged change -> block" \
+  "$wt" "git -C $main pull --ff-only" 2
+git -C "$main" -c user.email=t@t -c user.name=t commit -q -m tracked
+git -C "$main" switch -q -c feature
+run_case "git -C main pull --ff-only off main -> block" \
+  "$wt" "git -C $main pull --ff-only" 2
+git -C "$main" switch -q "$branch"
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "All cases passed."
