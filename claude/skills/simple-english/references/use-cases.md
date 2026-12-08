@@ -43,7 +43,6 @@ Mode: procedural. A system prompt is a procedure for a reader that cannot ask qu
 - One instruction per sentence keeps each rule quotable and hard to half-follow.
 - One word, one meaning stops the model from treating "check", "verify", and "validate" as three operations.
 - A condition first ("If the build fails, stop") beats a trailing condition, which models drop.
-- No "should". A model reads "should" as optional. Write "must" or delete the rule.
 
 ## Support macros and status-page updates
 
