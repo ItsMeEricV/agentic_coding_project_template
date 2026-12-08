@@ -12,7 +12,7 @@ description: |
   says "STE", "Simplified Technical English", "ASD-STE100", "plain English",
   "layman's terms", "explain it simply", "no jargon", "de-slop", "make this
   readable", "write for non-native readers", or asks for docs that translate
-  well. The same rules govern the reply: answer first, prose by default.
+  well. The same rules govern the reply: answer first.
 license: MIT
 compatibility: claude-code cursor codex gemini-cli opencode
 metadata:
@@ -60,12 +60,11 @@ After (procedural, headed, numbered):
 
 Every chat reply, in every mode, follows these rules:
 
-1. Answer in prose by default. Use a label line, a list, or a table only when the content has that shape. The shapes are separate blocks, three or more parallel items, steps in order, and a comparison across attributes. A code block is legal when the reader must copy it.
-2. The first sentence gives the answer or the result. Do not restate the question.
-3. No em-dashes. Name the relation ("because", "but", "for example") or write two sentences.
-4. Define a concept term in a few words the first time you use it: "idempotent (safe to run twice)". Do not define product names.
-5. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
-6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
+1. The first sentence gives the answer or the result. Do not restate the question.
+2. No em-dashes. Name the relation ("because", "but", "for example") or write two sentences.
+3. Define a concept term in a few words the first time you use it: "idempotent (safe to run twice)". Do not define product names.
+4. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
+5. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
 
 Before: The failure stems from control-plane leader election during pod churn — nothing to worry about!
 After: The pods restarted and the queue lost its leader for a short time. It recovered without help. You do not have to do anything.
