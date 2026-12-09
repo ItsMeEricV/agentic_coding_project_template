@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_code_reviewer import (  # noqa: E402
     AGY_MAX_MESSAGE_CHARS,
+    AGY_PART_CHARS,
     CHARS_PER_TOKEN,
     AgyAdapter,
     DEFAULT_CONTEXT_WINDOW,
@@ -71,10 +72,12 @@ from agent_code_reviewer import (  # noqa: E402
     new_families,
     parse_config,
     parse_focus_areas,
+    combine_agy_results,
     parse_agy_stream,
     parse_openrouter_catalog,
     plan_pr_input,
     render_agy_prompt,
+    split_on_lines,
 )
 
 
@@ -1531,7 +1534,9 @@ class AgyAdapterTests(unittest.TestCase):
             _agy_entry(effort="extreme")
 
     def test_prompt_carries_preamble_instructions_and_message_in_one_text(self):
-        prompt = render_agy_prompt("Review harshly.", [{"role": "user", "text": "the diff"}])
+        messages = render_agy_prompt("Review harshly.", [{"role": "user", "text": "the diff"}])
+        self.assertEqual(len(messages), 1)
+        prompt = messages[0]
         self.assertIn("Do not call tools", prompt)
         self.assertIn("<instructions>\nReview harshly.\n</instructions>", prompt)
         self.assertTrue(prompt.endswith("the diff"))
@@ -1543,7 +1548,7 @@ class AgyAdapterTests(unittest.TestCase):
             {"role": "model", "text": "a1"},
             {"role": "user", "text": "q2"},
         ]
-        prompt = render_agy_prompt("sys", history)
+        [prompt] = render_agy_prompt("sys", history)
         self.assertLess(prompt.index('role="user">\nq1'), prompt.index('role="you">\na1'))
         self.assertTrue(prompt.endswith("q2"))
 
@@ -1561,25 +1566,63 @@ class AgyAdapterTests(unittest.TestCase):
         done = subprocess.CompletedProcess([], 0, stdout=stdout, stderr="")
         with mock.patch("agent_code_reviewer.subprocess.run", return_value=done) as run:
             data = adapter.call_api(adapter.build_request("sys", [{"role": "user", "text": "hi"}]))
-        sent = json.loads(run.call_args.kwargs["input"])
+        sent = json.loads(run.call_args.kwargs["input"].strip())
         self.assertEqual(sent["event"], "user")
         self.assertTrue(sent["message"]["content"].endswith("hi"))
         self.assertIn("agent_reviewer_agy_", run.call_args.kwargs["cwd"])
         self.assertEqual(data["response"], "PINEAPPLE")
 
-    def test_oversized_prompt_is_refused_before_agy_runs(self):
+    def test_a_long_body_goes_in_acked_parts_with_the_instructions_last(self):
+        body = "".join(f"+ line {i:06d} of the diff\n" for i in range(20_000))
+        messages = render_agy_prompt("Review harshly.", [{"role": "user", "text": body}])
+        self.assertGreater(len(messages), 2)
+        self.assertTrue(all(len(m) <= AGY_MAX_MESSAGE_CHARS for m in messages))
+        self.assertIn("reply with only ACK 1", messages[0])
+        self.assertNotIn("Review harshly.", messages[0])
+        self.assertIn("Review harshly.", messages[-1])
+        joined = "".join(
+            m.split(">\n", 1)[1].rsplit("\n</part>", 1)[0] for m in messages[:-1]
+        )
+        self.assertEqual(joined, body)
+
+    def test_split_cuts_after_a_newline_and_loses_nothing(self):
+        text = "".join(f"row {i}\n" for i in range(100))
+        pieces = split_on_lines(text, 50)
+        self.assertEqual("".join(pieces), text)
+        self.assertTrue(all(len(p) <= 50 and p.endswith("\n") for p in pieces))
+        self.assertEqual(split_on_lines("x" * 120, 50), ["x" * 50, "x" * 50, "x" * 20])
+        self.assertLess(AGY_PART_CHARS, AGY_MAX_MESSAGE_CHARS)
+
+    def test_parts_are_sent_as_one_stdin_line_each(self):
         adapter = make_adapter(_agy_entry())
-        with mock.patch("agent_code_reviewer.subprocess.run") as run, redirect_stderr(StringIO()):
-            with self.assertRaises(SystemExit):
-                adapter.call_api({"prompt": "x" * (AGY_MAX_MESSAGE_CHARS + 1)})
-        run.assert_not_called()
+        stdout = "\n".join(_agy_result_line(response=r) for r in ("ACK 1", "ACK 2", "done"))
+        done = subprocess.CompletedProcess([], 0, stdout=stdout, stderr="")
+        request = {"messages": ["part one", "part two", "answer now"]}
+        with mock.patch("agent_code_reviewer.subprocess.run", return_value=done) as run, \
+                redirect_stderr(StringIO()):
+            data = adapter.call_api(request)
+        sent = [json.loads(line) for line in run.call_args.kwargs["input"].splitlines()]
+        self.assertEqual([m["message"]["content"] for m in sent], request["messages"])
+        self.assertEqual(data["response"], "done")
+        self.assertEqual(data["usage"]["input_tokens"], 36_000)
+
+    def test_a_failed_or_missing_part_turn_refuses_the_run(self):
+        ok = json.loads(_agy_result_line())["result"]
+        bad = json.loads(_agy_result_line("ERROR", "", error="quota exhausted"))["result"]
+        failed = combine_agy_results([ok, bad, ok], 3)
+        self.assertNotEqual(failed["status"], "SUCCESS")
+        self.assertIn("part 2: quota exhausted", failed["error"])
+        short = combine_agy_results([ok, ok], 3)
+        with self.assertRaises(IncompleteReplyError) as ctx:
+            require_complete(make_adapter(_agy_entry()).extract_response(short))
+        self.assertIn("2 of 3 turns", str(ctx.exception))
 
     def test_timeout_is_not_retried(self):
         adapter = make_adapter(_agy_entry())
         timeout = subprocess.TimeoutExpired(["agy"], 1)
         with mock.patch("agent_code_reviewer.subprocess.run", side_effect=timeout) as run:
             with self.assertRaises(RuntimeError):
-                adapter.call({"prompt": "hi"}, sleep=lambda _: None)
+                adapter.call({"messages": ["hi"]}, sleep=lambda _: None)
         self.assertEqual(run.call_count, 1)
 
     def test_success_reads_usage_and_conversation_id(self):
@@ -1598,8 +1641,9 @@ class AgyAdapterTests(unittest.TestCase):
         self.assertIn("quota exhausted", str(ctx.exception))
 
     def test_stream_parse_takes_the_result_event_or_raises(self):
-        stdout = "noise\n" + _agy_result_line(response="last") + "\n"
-        self.assertEqual(parse_agy_stream(stdout, 0, "")["response"], "last")
+        stdout = "noise\n" + _agy_result_line(response="first") + "\n" + _agy_result_line(response="last")
+        results = parse_agy_stream(stdout, 0, "")
+        self.assertEqual([r["response"] for r in results], ["first", "last"])
         with self.assertRaises(RuntimeError) as ctx:
             parse_agy_stream('{"event":"init"}\n', 2, "not signed in")
         self.assertIn("not signed in", str(ctx.exception))

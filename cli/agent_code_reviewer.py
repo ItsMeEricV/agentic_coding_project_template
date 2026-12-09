@@ -30,8 +30,9 @@ Setup:
     openai_api  OPENAI_API_KEY
                 https://platform.openai.com/api-keys
     agy_cli     no key: Antigravity's `agy` CLI on PATH, signed in. Billed to
-                the plan's quota, not per token. agy cuts a message past
-                ~190K characters, so its entries declare a small window.
+                the plan's quota, not per token. A prompt over ~190K
+                characters goes in parts, one turn each, and every turn
+                re-reads the ones before it, so a big diff costs more quota.
 
 PR Review Mode (--pr):
   Fetches the PR diff via `gh` (built locally with `git diff` when GitHub
@@ -1428,31 +1429,63 @@ class OpenRouterAdapter(Adapter):
 
 
 # agy 1.5.27 keeps the first ~191K characters of a message and drops the rest
-# with no error (measured 2026-12-08). Refuse past this instead.
+# with no error (measured 2026-12-08), but keeps earlier turns whole. A longer
+# prompt goes as numbered parts, one turn each, with the instructions last.
 AGY_MAX_MESSAGE_CHARS: int = 190_000
-AGY_TIMEOUT_SECONDS: int = 900
+AGY_PART_CHARS: int = 185_000  # leaves room for each part's wrapper
+AGY_TIMEOUT_SECONDS: int = 900  # per turn
 
 AGY_TEXT_ONLY_PREAMBLE = (
     "You are acting as a one-shot text reviewer, not a coding agent. Do not call "
     "tools, read or write files, run commands, or browse. Answer from the text "
-    "below alone, and reply with only what the instructions ask for."
+    "you are given alone, and reply with only what the instructions ask for."
 )
 
 
-def render_agy_prompt(system_prompt: str, history: list[JsonDict]) -> str:
-    """agy takes no system prompt and no prior turns, so both ride in one message."""
-    parts = [AGY_TEXT_ONLY_PREAMBLE, f"<instructions>\n{system_prompt}\n</instructions>"]
-    if len(history) > 1:
-        for msg in history[:-1]:
-            role = "you" if msg["role"] == "model" else "user"
-            parts.append(f'<earlier_turn role="{role}">\n{msg["text"]}\n</earlier_turn>')
+def render_agy_prompt(system_prompt: str, history: list[JsonDict]) -> list[str]:
+    """The stdin messages for one agy run. agy takes no system prompt and no
+    saved turns, so the instructions and prior turns ride in the text; a body
+    over AGY_MAX_MESSAGE_CHARS is split into parts the model ACKs one by one."""
+    turns = []
+    for msg in history[:-1]:
+        role = "you" if msg["role"] == "model" else "user"
+        turns.append(f'<earlier_turn role="{role}">\n{msg["text"]}\n</earlier_turn>')
     if history:
-        parts.append(history[-1]["text"])
-    return "\n\n".join(parts)
+        turns.append(history[-1]["text"])
+    body = "\n\n".join(turns)
+    instructions = f"{AGY_TEXT_ONLY_PREAMBLE}\n\n<instructions>\n{system_prompt}\n</instructions>"
+
+    single = f"{instructions}\n\n{body}"
+    if len(single) <= AGY_MAX_MESSAGE_CHARS:
+        return [single]
+
+    pieces = split_on_lines(body, AGY_PART_CHARS)
+    n = len(pieces)
+    messages = [
+        f"Part {i} of {n} of one message, split to fit. Do not answer yet; reply "
+        f"with only ACK {i}.\n<part n=\"{i}\">\n{piece}\n</part>"
+        for i, piece in enumerate(pieces, start=1)
+    ]
+    messages.append(
+        f"All {n} parts are sent. Joined in order, they are one message. Answer it now.\n\n"
+        + instructions
+    )
+    return messages
+
+
+def split_on_lines(text: str, limit: int) -> list[str]:
+    """Pieces of at most `limit` characters, cut after a newline where one falls
+    in the second half of the piece."""
+    pieces = []
+    while len(text) > limit:
+        cut = text.rfind("\n", limit // 2, limit) + 1 or limit
+        pieces.append(text[:cut])
+        text = text[cut:]
+    return pieces + [text] if text else pieces
 
 
 class AgyAdapter(Adapter):
-    """Antigravity's `agy` CLI in print mode, fed one stream-json message on stdin
+    """Antigravity's `agy` CLI in print mode, fed stream-json messages on stdin
     (an argv prompt would hit the OS limit on a large diff). Runs in an empty
     temp dir under --sandbox so the agent has nothing to read or change."""
 
@@ -1472,7 +1505,7 @@ class AgyAdapter(Adapter):
         return history
 
     def build_request(self, system_prompt: str, history: list[JsonDict]) -> JsonDict:
-        return {"prompt": render_agy_prompt(system_prompt, history)}
+        return {"messages": render_agy_prompt(system_prompt, history)}
 
     def command(self) -> list[str]:
         args = [
@@ -1490,30 +1523,34 @@ class AgyAdapter(Adapter):
         return args + ["-p="]
 
     def call_api(self, request_body: JsonDict) -> JsonDict:
-        prompt: str = request_body["prompt"]
-        if len(prompt) > AGY_MAX_MESSAGE_CHARS:
+        messages: list[str] = request_body["messages"]
+        if len(messages) > 1:
             print(
-                f"Error: prompt is {len(prompt):,} characters; agy keeps only the first "
-                f"~{AGY_MAX_MESSAGE_CHARS:,} and drops the rest without saying so. "
-                "Send less (--reset, fewer --file) or pick a non-agy entry.",
+                f"--> agy: prompt sent in {len(messages) - 1} parts; each turn re-reads "
+                "the ones before it, so quota use grows with the part count",
                 file=sys.stderr,
             )
-            sys.exit(1)
-        line = json.dumps({"event": "user", "message": {"role": "user", "content": prompt}})
+        lines = "".join(
+            json.dumps({"event": "user", "message": {"role": "user", "content": m}}) + "\n"
+            for m in messages
+        )
+        budget = AGY_TIMEOUT_SECONDS * len(messages)
         with tempfile.TemporaryDirectory(prefix="agent_reviewer_agy_") as cwd:
             try:
                 result = subprocess.run(
                     self.command(),
-                    input=line + "\n",
+                    input=lines,
                     capture_output=True,
                     text=True,
                     cwd=cwd,
-                    timeout=AGY_TIMEOUT_SECONDS + 60,
+                    timeout=budget + 60,
                 )
             except subprocess.TimeoutExpired:
                 # Not retried: a review this slow will be as slow again.
-                raise RuntimeError(f"agy did not finish within {AGY_TIMEOUT_SECONDS}s") from None
-        return parse_agy_stream(result.stdout, result.returncode, result.stderr)
+                raise RuntimeError(f"agy did not finish within {budget}s") from None
+        return combine_agy_results(
+            parse_agy_stream(result.stdout, result.returncode, result.stderr), len(messages)
+        )
 
     def extract_response(self, data: JsonDict) -> ModelReply:
         status = str(data.get("status", ""))
@@ -1533,9 +1570,10 @@ class AgyAdapter(Adapter):
         )
 
 
-def parse_agy_stream(stdout: str, returncode: int, stderr: str) -> JsonDict:
-    """The `result` payload from agy's stream-json output (its last such event)."""
-    for raw in reversed(stdout.splitlines()):
+def parse_agy_stream(stdout: str, returncode: int, stderr: str) -> list[JsonDict]:
+    """Every `result` payload in agy's stream-json output, one per turn, in order."""
+    results = []
+    for raw in stdout.splitlines():
         try:
             event = json.loads(raw)
         except json.JSONDecodeError:
@@ -1543,10 +1581,32 @@ def parse_agy_stream(stdout: str, returncode: int, stderr: str) -> JsonDict:
         if isinstance(event, dict) and event.get("event") == "result":
             result = event.get("result")
             if isinstance(result, dict):
-                return result
-    tail = stderr.strip()[-500:] or "(no stderr)"
-    raise RuntimeError(f"agy exited {returncode} without a result event: {tail}")
+                results.append(result)
+    if not results:
+        tail = stderr.strip()[-500:] or "(no stderr)"
+        raise RuntimeError(f"agy exited {returncode} without a result event: {tail}")
+    return results
 
+
+def combine_agy_results(results: list[JsonDict], turns_sent: int) -> JsonDict:
+    """The answering turn's result, with token usage summed over every turn so
+    the reported cost is the quota spent. A failed or missing part turn is
+    returned in its place, so the run is refused rather than half-read."""
+    for i, result in enumerate(results[:-1], start=1):
+        if result.get("status") != "SUCCESS":
+            return {**result, "error": f"part {i}: {result.get('error') or result.get('status')}"}
+    if len(results) < turns_sent:
+        return {
+            **results[-1],
+            "status": "ERROR",
+            "error": f"agy answered {len(results)} of {turns_sent} turns",
+        }
+    usage: JsonDict = {}
+    for key in ("input_tokens", "output_tokens", "thinking_tokens"):
+        counts = [r.get("usage", {}).get(key) for r in results]
+        if all(isinstance(c, int) for c in counts):
+            usage[key] = sum(counts)
+    return {**results[-1], "usage": usage}
 
 ADAPTERS: dict[AccessMethod, type[Adapter]] = {
     "openrouter": OpenRouterAdapter,

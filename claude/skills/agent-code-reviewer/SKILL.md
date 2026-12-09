@@ -30,7 +30,7 @@ Omit `--model` by default. The roster's `default` is the deep model from a diffe
 Deviate when:
 
 - **Diff under ~200 lines and routine** → the lite tier (e.g. `gemini-lite`). Never for architecture, security, or when it is the only second pair of eyes.
-- **Per-token spend matters, or the user asks for a free review** → `gemini-neon-agy`. It is billed to the signed-in Antigravity plan's quota, but `agy` takes only ~55K tokens of diff, so a bigger PR exits 3.
+- **Per-token spend matters, or the user asks for a free review** → `gemini-neon-agy`. It is billed to the signed-in Antigravity plan's quota. A diff over ~55K tokens goes in parts, and each part re-reads the ones before it, so a large PR uses several times its size in quota.
 - **Exit 3 (diff does not fit)** → the message names the roster entries that would take it. Pick one. Slicing is for risk, never for size.
 - **User explicitly wants Claude's read** → `opus` / `haiku`. On Claude-authored diffs they are the weakest choice, so only on request.
 - **The roster itself needs editing** (add, bump, check versions) → read `references/roster-maintenance.md`. Never edit `cli/agent_reviewer.toml` unprompted.
