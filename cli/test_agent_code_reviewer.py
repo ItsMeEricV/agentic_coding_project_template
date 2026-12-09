@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent_code_reviewer import (  # noqa: E402
     AGY_MAX_MESSAGE_CHARS,
     CHARS_PER_TOKEN,
+    AgyAdapter,
     DEFAULT_CONTEXT_WINDOW,
     REPLY_RESERVE_TOKENS,
     MAX_SLICE_RUNS,
@@ -1547,12 +1548,12 @@ class AgyAdapterTests(unittest.TestCase):
         self.assertTrue(prompt.endswith("q2"))
 
     def test_command_pins_model_effort_sandbox_and_reads_stdin(self):
-        args = make_adapter(_agy_entry(effort="xhigh")).command()
+        args = AgyAdapter(_agy_entry(effort="xhigh")).command()
         self.assertEqual(args[args.index("--model") + 1], "gemini-4-neon")
         self.assertEqual(args[args.index("--effort") + 1], "xhigh")
         self.assertIn("--sandbox", args)
         self.assertEqual(args[-1], "-p=")
-        self.assertNotIn("--effort", make_adapter(_agy_entry()).command())
+        self.assertNotIn("--effort", AgyAdapter(_agy_entry()).command())
 
     def test_call_sends_one_stream_json_message_from_an_empty_dir(self):
         adapter = make_adapter(_agy_entry())
