@@ -22,7 +22,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_code_reviewer import (  # noqa: E402
+    AGY_MAX_MESSAGE_CHARS,
     CHARS_PER_TOKEN,
+    AgyAdapter,
     DEFAULT_CONTEXT_WINDOW,
     REPLY_RESERVE_TOKENS,
     MAX_SLICE_RUNS,
@@ -69,8 +71,10 @@ from agent_code_reviewer import (  # noqa: E402
     new_families,
     parse_config,
     parse_focus_areas,
+    parse_agy_stream,
     parse_openrouter_catalog,
     plan_pr_input,
+    render_agy_prompt,
 )
 
 
@@ -1499,6 +1503,106 @@ class RosterLookupTests(unittest.TestCase):
 
     def test_default_entry_resolves(self):
         self.assertEqual(self.roster.default_entry().key, "a")
+
+
+def _agy_entry(**fields: object) -> ModelEntry:
+    return _entry(access_method="agy_cli", id="gemini-4-neon", **fields)
+
+
+def _agy_result_line(status: str = "SUCCESS", response: str = "ok", **extra: object) -> str:
+    result = {
+        "conversation_id": "conv-1",
+        "status": status,
+        "response": response,
+        "usage": {"input_tokens": 12_000, "output_tokens": 382, "thinking_tokens": 338},
+        **extra,
+    }
+    return json.dumps({"event": "result", "result": result})
+
+
+class AgyAdapterTests(unittest.TestCase):
+    def test_effort_is_parsed_and_only_valid_on_agy_cli(self):
+        self.assertEqual(_agy_entry(effort="xhigh").effort, "xhigh")
+        self.assertIsNone(_agy_entry().effort)
+        with self.assertRaises(ConfigError) as ctx:
+            _entry(effort="high")
+        self.assertIn("only valid on agy_cli", str(ctx.exception))
+        with self.assertRaises(ConfigError):
+            _agy_entry(effort="extreme")
+
+    def test_prompt_carries_preamble_instructions_and_message_in_one_text(self):
+        prompt = render_agy_prompt("Review harshly.", [{"role": "user", "text": "the diff"}])
+        self.assertIn("Do not call tools", prompt)
+        self.assertIn("<instructions>\nReview harshly.\n</instructions>", prompt)
+        self.assertTrue(prompt.endswith("the diff"))
+        self.assertNotIn("earlier_turn", prompt)
+
+    def test_prior_turns_are_replayed_before_the_new_message(self):
+        history = [
+            {"role": "user", "text": "q1"},
+            {"role": "model", "text": "a1"},
+            {"role": "user", "text": "q2"},
+        ]
+        prompt = render_agy_prompt("sys", history)
+        self.assertLess(prompt.index('role="user">\nq1'), prompt.index('role="you">\na1'))
+        self.assertTrue(prompt.endswith("q2"))
+
+    def test_command_pins_model_effort_sandbox_and_reads_stdin(self):
+        args = AgyAdapter(_agy_entry(effort="xhigh")).command()
+        self.assertEqual(args[args.index("--model") + 1], "gemini-4-neon")
+        self.assertEqual(args[args.index("--effort") + 1], "xhigh")
+        self.assertIn("--sandbox", args)
+        self.assertEqual(args[-1], "-p=")
+        self.assertNotIn("--effort", AgyAdapter(_agy_entry()).command())
+
+    def test_call_sends_one_stream_json_message_from_an_empty_dir(self):
+        adapter = make_adapter(_agy_entry())
+        stdout = '{"event":"init"}\n' + _agy_result_line(response="PINEAPPLE") + "\n"
+        done = subprocess.CompletedProcess([], 0, stdout=stdout, stderr="")
+        with mock.patch("agent_code_reviewer.subprocess.run", return_value=done) as run:
+            data = adapter.call_api(adapter.build_request("sys", [{"role": "user", "text": "hi"}]))
+        sent = json.loads(run.call_args.kwargs["input"])
+        self.assertEqual(sent["event"], "user")
+        self.assertTrue(sent["message"]["content"].endswith("hi"))
+        self.assertIn("agent_reviewer_agy_", run.call_args.kwargs["cwd"])
+        self.assertEqual(data["response"], "PINEAPPLE")
+
+    def test_oversized_prompt_is_refused_before_agy_runs(self):
+        adapter = make_adapter(_agy_entry())
+        with mock.patch("agent_code_reviewer.subprocess.run") as run, redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit):
+                adapter.call_api({"prompt": "x" * (AGY_MAX_MESSAGE_CHARS + 1)})
+        run.assert_not_called()
+
+    def test_timeout_is_not_retried(self):
+        adapter = make_adapter(_agy_entry())
+        timeout = subprocess.TimeoutExpired(["agy"], 1)
+        with mock.patch("agent_code_reviewer.subprocess.run", side_effect=timeout) as run:
+            with self.assertRaises(RuntimeError):
+                adapter.call({"prompt": "hi"}, sleep=lambda _: None)
+        self.assertEqual(run.call_count, 1)
+
+    def test_success_reads_usage_and_conversation_id(self):
+        data = json.loads(_agy_result_line())["result"]
+        reply = require_complete(make_adapter(_agy_entry()).extract_response(data))
+        self.assertEqual((reply.prompt_tokens, reply.completion_tokens), (12_000, 382))
+        self.assertEqual(reply.reasoning_tokens, 338)
+        self.assertEqual(reply.generation_id, "conv-1")
+
+    def test_error_status_is_refused_with_agys_reason(self):
+        data = json.loads(
+            _agy_result_line("ERROR", "", error="quota exhausted", finished_reason="error")
+        )["result"]
+        with self.assertRaises(IncompleteReplyError) as ctx:
+            require_complete(make_adapter(_agy_entry()).extract_response(data))
+        self.assertIn("quota exhausted", str(ctx.exception))
+
+    def test_stream_parse_takes_the_result_event_or_raises(self):
+        stdout = "noise\n" + _agy_result_line(response="last") + "\n"
+        self.assertEqual(parse_agy_stream(stdout, 0, "")["response"], "last")
+        with self.assertRaises(RuntimeError) as ctx:
+            parse_agy_stream('{"event":"init"}\n', 2, "not signed in")
+        self.assertIn("not signed in", str(ctx.exception))
 
 
 class ShippedRosterTests(unittest.TestCase):

@@ -27,6 +27,7 @@ catalog_reviewed = 2026-11-21
 #                    openrouter  -> OpenRouter chat.send      (OPENROUTER_API_KEY)
 #                    gemini_api  -> Gemini generateContent    (GEMINI_API_KEY)
 #                    openai_api  -> OpenAI Responses API      (OPENAI_API_KEY)
+#                    agy_cli     -> Antigravity `agy` CLI     (no key: signed-in plan)
 #   id             model identifier sent to that API.
 #   tag            OPTIONAL. Attribution tag on inline PR comments, per
 #                  AGENTS.md. Defaults to key.upper().
@@ -39,6 +40,8 @@ catalog_reviewed = 2026-11-21
 #                  when sizing a --pr diff. Unset, no cap is sent, the provider's
 #                  default applies, and 32K is held back. Never above
 #                  `--find-model`'s MAX OUT.
+#   effort         OPTIONAL, agy_cli only: `agy --effort` (none, low, medium,
+#                  high, xhigh, max). Unset, agy's default applies.
 #   store          OPTIONAL, openai_api only, default false. Makes OpenAI retain
 #                  every payload server-side (private --pr diffs included) in
 #                  exchange for not re-sending the transcript each turn; only
@@ -82,6 +85,20 @@ name = "Gemini 4 Neon — OpenRouter"
 access_method = "openrouter"
 id = "google/gemini-4-neon"
 context_window = 1_050_000
+tag = "GEMINI"
+
+# Billed to the signed-in Antigravity plan's quota, not per token. agy keeps
+# only the first ~190K characters of a message (agy 1.5.27, measured
+# 2026-12-08), so the window is set to what fits: 88K less the 32K reply
+# reserve leaves ~179K characters, and a bigger diff is refused (exit 3)
+# instead of reviewed half-read.
+[[models]]
+key = "gemini-neon-agy"
+name = "Gemini 4 Neon — Antigravity CLI"
+access_method = "agy_cli"
+id = "gemini-4-neon"
+effort = "xhigh"
+context_window = 88_000
 tag = "GEMINI"
 
 [[models]]

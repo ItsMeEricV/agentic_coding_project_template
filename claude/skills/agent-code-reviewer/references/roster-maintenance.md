@@ -34,4 +34,4 @@ Pick from what it returns:
 - **Set `tag`** when the family already has one (the OpenAI/Codex entries share `CODEX`); otherwise it defaults to the key upper-cased and becomes a public label on PR comments. Never `CLAUDE`: `AGENTS.md` reserves that for the authoring agent's own replies.
 - **Confirm with `--list`**, which resolves the roster and shows whether the entry's API key is set.
 
-A model reachable only through a direct provider API (a preview id OpenRouter has not listed) will not appear. Take the id from the provider's own model list and set `access_method` to `gemini_api` or `openai_api`.
+A model reachable only through a direct provider API (a preview id OpenRouter has not listed) will not appear. Take the id from the provider's own model list and set `access_method` to `gemini_api` or `openai_api` (or `agy_cli` for a model Antigravity's `agy models` lists).

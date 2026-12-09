@@ -1,0 +1,46 @@
+{
+  "summary": "The `ff_pull_ok` helper is concise and cleanly uses `pwd -P` against `--git-common-dir` to distinguish primary and linked worktrees. However, there is a high-severity bypass because pre-subcommand `git` options (`-c`, `--work-tree=`, `--git-dir=`, multiple `-C`) are silently skipped before `pull`, plus a fail-open `git status` check, a relative-path mismatch after `cd`, and a linked-worktree test case that does not actually isolate the primary-worktree guard.\n### Suggested focused passes\n\n- **Git env-var prefixes before git command** \u2014 A command prefixed with git environment overrides (e.g., GIT_WORK_TREE=<other-wt> GIT_DIR=... or GIT_CONFIG_PARAMETERS=... / GIT_CONFIG_COUNT=... git -C <main> pull --ff-only) cannot pass ff_pull_ok and mutate another worktree or override remote/branch/hooks. L179 starts scanning git arguments at j=$((i + 1)), indicating unseen code above L175 advances i past prefix tokens such as VAR=val assignments. Without seeing how prefix assignments are parsed or filtered, it is unsettled whether GIT_* environment variables bypass the ff_pull_ok guard. Files: `hooks/enforce-worktree-boundary-bash.sh`\n- **Redirection handling alongside ff_pull_ok exemption** \u2014 Clearing sub=\"\" on L192 does not suppress blocking of output redirections targeting another worktree on the same segment (e.g., git -C <main> pull --ff-only > <other-wt>/f), and benign redirections like 2>&1 behave as intended. Tokenization of seg into words and redirection handling lie outside the diff hunks; it is unclear whether redirections remain in words (which would block benign `2>&1` at L128) or are stripped and enforced independently of sub. Files: `hooks/enforce-worktree-boundary-bash.sh`\n- **Cross-repo primary checkout scope** \u2014 ff_pull_ok matches the intended repo scope \u2014 either restricted to the session's own repo (matching --git-common-dir) or intentionally permitted for any clean primary checkout on main/master. ff_pull_ok verifies that $p is its own repo's primary worktree, not that it shares --git-common-dir with the session's worktree. Without the linked design spec and the rest of the hook, it is unsettled whether pulling an unrelated repo's primary checkout is deliberate (e.g., if ~/.claude lives in a separate repo) or an unintended widening. Files: `hooks/enforce-worktree-boundary-bash.sh`, `docs/superpowers/specs/2026-07-06-bash-worktree-boundary-hook-design.md`\n\n_Not sent to the reviewer: docs: 1._",
+  "comments": [
+    {
+      "path": "hooks/enforce-worktree-boundary-bash.sh",
+      "line": 191,
+      "code_excerpt": "        if [ \"$sub\" = pull ] && ff_pull_ok \"$c_path\" \"${words[@]:$((sub_j + 1))}\"; then",
+      "body": "\ud83d\udfe0 HIGH: `ff_pull_ok` only validates arguments *after* `pull` (`${words[@]:$((sub_j + 1))}`), while the loop above silently skips `-c <k=v>` (L183), any other `-*` flag (L184), and earlier `-C` flags (L182 overwrites `c_path`). This allows pre-subcommand `git` options to bypass the hook's invariants:\n\n- **Arbitrary branch/remote or hook execution**: `git -c branch.main.remote=\"$PWD\" -c branch.main.merge=refs/heads/feature -C \"$main\" pull --ff-only` fast-forwards `$main` to an unmerged worktree branch, and `-c core.hooksPath=/tmp/h` or `-c core.fsmonitor=...` executes arbitrary commands in `$main`.\n- **Pulling into another worktree**: `git --git-dir=<wt-gitdir> --work-tree=<other-wt> -C \"$main\" pull --ff-only` ignores `--git-dir=`/`--work-tree=` via L184, validates `$main`, and pulls into `<other-wt>`.\n- **Chained `-C` flags**: `git -C /some/dir -C ../main pull --ff-only` overwrites `c_path` to `../main`, so `ff_pull_ok` checks `<hook-cwd>/../main` while `git` applies `-C` sequentially (`/some/dir/../main`).\n\nTrack pre-subcommand options in the `while` loop and only allow the `ff_pull_ok` exemption when a single `-C <path>` (and no `-c` or other `-*` flag before `sub`) was given."
+    },
+    {
+      "path": "hooks/enforce-worktree-boundary-bash.sh",
+      "line": 137,
+      "code_excerpt": "  [ -z \"$(git -C \"$p\" status --porcelain --untracked-files=no)\" ]",
+      "body": "\ud83d\udfe1 MEDIUM: Unlike L132, L133, and L135, this discards `git status`'s exit code. If `git status` fails (e.g., corrupt/unreadable index, unreadable directory, or failing `core.fsmonitor`), stdout is empty and `[ -z \"\" ]` returns `0` \u2014 failing **open** and treating the checkout as clean (while leaking stderr). Capture the output and check exit status, and pass `--no-optional-locks` so this read-only check doesn't contend on `.git/index.lock`:\n\n```bash\nlocal st\nst=$(git --no-optional-locks -C \"$p\" status --porcelain --untracked-files=no 2>/dev/null) || return 1\n[ -z \"$st\" ]\n```"
+    },
+    {
+      "path": "hooks/enforce-worktree-boundary-bash.sh",
+      "line": 132,
+      "code_excerpt": "  top=$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null) || return 1",
+      "body": "\ud83d\udfe1 MEDIUM: If `$p` is a relative path (e.g., `../main`), `git -C \"$p\"` resolves it against the hook's cwd rather than the command's runtime cwd. Since `cd` into a non-repo directory is allowed (L22), `cd /tmp/dir && git -C ../main pull --ff-only` causes `ff_pull_ok` to validate `<hook-cwd>/../main` (the clean primary checkout) while `git` runs against `/tmp/main` (which could be another worktree or a symlink to one). Requiring `$p` to be absolute after the `~/`/`$HOME/` expansion on L131 (`[[ \"$p\" == /* ]] || return 1`) avoids cwd divergence."
+    },
+    {
+      "path": "hooks/test-enforce-worktree-boundary-bash.sh",
+      "line": 95,
+      "code_excerpt": "git -C \"$main\" worktree add -q \"$other_wt\" -b other",
+      "body": "\ud83d\udfe1 MEDIUM: `$other_wt` is checked out on branch `other`, so the block test on L96\u201397 passes via the branch check (`L136`) even if the primary-worktree check (`L133\u2013134`) is broken or removed. Check out the alternate allowed branch name instead so this test actually isolates the primary-worktree check:\n\n```bash\nother_branch=master; [ \"$branch\" = master ] && other_branch=main\ngit -C \"$main\" worktree add -q \"$other_wt\" -b \"$other_branch\"\n```"
+    },
+    {
+      "path": "hooks/test-enforce-worktree-boundary-bash.sh",
+      "line": 85,
+      "code_excerpt": "branch=$(git -C \"$main\" symbolic-ref --short HEAD)   # main or master per git config",
+      "body": "\ud83d\udd35 LOW: If the test runner's global git config sets `init.defaultBranch` to something other than `main` or `master` (e.g., `trunk` or `develop`), `$branch` won't match `main|master` in `ff_pull_ok` and the allow cases on L86\u201389 will fail. Pin the branch explicitly (e.g., `git init -b main` during setup or `git -C \"$main\" branch -M main`) rather than relying on host git config."
+    }
+  ],
+  "excluded": {
+    "docs": [
+      "README.md"
+    ]
+  },
+  "usage": {
+    "prompt_tokens": 15396,
+    "completion_tokens": 44681,
+    "reasoning_tokens": 42571,
+    "cost": null
+  }
+}
