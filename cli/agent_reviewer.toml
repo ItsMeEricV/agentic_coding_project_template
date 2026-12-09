@@ -87,18 +87,18 @@ id = "google/gemini-4-neon"
 context_window = 1_050_000
 tag = "GEMINI"
 
-# Billed to the signed-in Antigravity plan's quota, not per token. agy keeps
-# only the first ~190K characters of a message (agy 1.5.27, measured
-# 2026-12-08), so the window is set to what fits: 88K less the 32K reply
-# reserve leaves ~179K characters, and a bigger diff is refused (exit 3)
-# instead of reviewed half-read.
+# Billed to the signed-in Antigravity plan's quota, not per token. agy cuts a
+# message past ~190K characters, so a bigger prompt goes in parts, one turn
+# each; every turn re-reads the parts before it, so a 4-part prompt spends
+# about 3.5x its size in input quota. The window is Neon's, less agy's ~12K
+# of agent prompt.
 [[models]]
 key = "gemini-neon-agy"
 name = "Gemini 4 Neon — Antigravity CLI"
 access_method = "agy_cli"
 id = "gemini-4-neon"
 effort = "xhigh"
-context_window = 88_000
+context_window = 1_036_000
 tag = "GEMINI"
 
 [[models]]
