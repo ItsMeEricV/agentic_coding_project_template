@@ -29,6 +29,9 @@ Setup:
                 (free-tier rate limits are too low for PR review)
     openai_api  OPENAI_API_KEY
                 https://platform.openai.com/api-keys
+    agy_cli     no key: Antigravity's `agy` CLI on PATH, signed in. Billed to
+                the plan's quota, not per token. agy cuts a message past
+                ~190K characters, so its entries declare a small window.
 
 PR Review Mode (--pr):
   Fetches the PR diff via `gh` (built locally with `git diff` when GitHub
@@ -143,8 +146,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 import urllib.error
@@ -284,11 +289,16 @@ GENERIC_STEMS: frozenset[str] = frozenset(
 # and inferring it from the model id would break the first time a vendor
 # renames a family.
 
-AccessMethod = Literal["openrouter", "gemini_api", "openai_api"]
+AccessMethod = Literal["openrouter", "gemini_api", "openai_api", "agy_cli"]
 ACCESS_METHODS: tuple[AccessMethod, ...] = get_args(AccessMethod)
 
 REQUIRED_FIELDS: tuple[str, ...] = ("key", "name", "access_method", "id")
-OPTIONAL_FIELDS: tuple[str, ...] = ("tag", "store", "context_window", "max_output_tokens")
+OPTIONAL_FIELDS: tuple[str, ...] = (
+    "tag", "store", "context_window", "max_output_tokens", "effort"
+)
+
+# `agy --effort` values; an agy_cli entry without `effort` takes agy's default.
+AGY_EFFORTS: frozenset[str] = frozenset({"none", "low", "medium", "high", "xhigh", "max"})
 
 # Window assumed for a roster entry that declares none. Deliberately small: a
 # too-generous guess truncates nothing but overflows the model, which fails
@@ -332,6 +342,7 @@ class ModelEntry:
     store: bool = False
     context_window: int = DEFAULT_CONTEXT_WINDOW
     max_output_tokens: int | None = None  # None: send no cap
+    effort: str | None = None  # agy_cli only: passed as `agy --effort`
 
 
 class DiffTooLargeError(Exception):
@@ -471,6 +482,18 @@ def parse_config(raw: JsonDict) -> Roster:
                 f"(this one is {access_method})"
             )
 
+        effort = model.get("effort")
+        if effort is not None:
+            if access_method != "agy_cli":
+                raise ConfigError(
+                    f"{where}: `effort` is only valid on agy_cli entries "
+                    f"(this one is {access_method})"
+                )
+            if effort not in AGY_EFFORTS:
+                raise ConfigError(
+                    f"{where}: `effort` must be one of {', '.join(sorted(AGY_EFFORTS))}"
+                )
+
         context_window = _positive_int(model, "context_window", DEFAULT_CONTEXT_WINDOW, where)
         max_output = None
         if "max_output_tokens" in model:
@@ -488,6 +511,7 @@ def parse_config(raw: JsonDict) -> Roster:
                 store=store,
                 context_window=context_window,
                 max_output_tokens=max_output,
+                effort=effort,
             )
         )
 
@@ -527,7 +551,7 @@ def format_roster(roster: Roster, verbose: bool = False) -> str:
             entry.id,
             _compact_count(entry.context_window),
             _compact_count(entry.max_output_tokens) if entry.max_output_tokens else "-",
-            "set" if adapter.api_key() else f"MISSING {adapter.api_key_env_var()}",
+            "set" if adapter.api_key() else f"MISSING: {adapter.missing_credential()}",
         ]
         if verbose:
             row.insert(1, entry.name)
@@ -980,7 +1004,7 @@ class ModelReply:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     reasoning_tokens: int | None = None
-    generation_id: str = ""  # OpenRouter's id for the call
+    generation_id: str = ""  # the provider's id for the call (agy: its conversation id)
     cost: float | None = None  # USD, where the API reports it (OpenRouter's usage.cost)
 
     def usage(self) -> str:
@@ -1032,6 +1056,9 @@ class Adapter(ABC):
     @abstractmethod
     def api_key_env_var(self) -> str:
         """Env var name holding this access method's key (for error messages)."""
+
+    def missing_credential(self) -> str:
+        return f"{self.api_key_env_var()} not set"
 
     @abstractmethod
     def add_message(
@@ -1400,10 +1427,132 @@ class OpenRouterAdapter(Adapter):
         )
 
 
+# agy 1.5.27 keeps the first ~191K characters of a message and drops the rest
+# with no error (measured 2026-12-08). Refuse past this instead.
+AGY_MAX_MESSAGE_CHARS: int = 190_000
+AGY_TIMEOUT_SECONDS: int = 900
+
+AGY_TEXT_ONLY_PREAMBLE = (
+    "You are acting as a one-shot text reviewer, not a coding agent. Do not call "
+    "tools, read or write files, run commands, or browse. Answer from the text "
+    "below alone, and reply with only what the instructions ask for."
+)
+
+
+def render_agy_prompt(system_prompt: str, history: list[JsonDict]) -> str:
+    """agy takes no system prompt and no prior turns, so both ride in one message."""
+    parts = [AGY_TEXT_ONLY_PREAMBLE, f"<instructions>\n{system_prompt}\n</instructions>"]
+    if len(history) > 1:
+        for msg in history[:-1]:
+            role = "you" if msg["role"] == "model" else "user"
+            parts.append(f'<earlier_turn role="{role}">\n{msg["text"]}\n</earlier_turn>')
+    if history:
+        parts.append(history[-1]["text"])
+    return "\n\n".join(parts)
+
+
+class AgyAdapter(Adapter):
+    """Antigravity's `agy` CLI in print mode, fed one stream-json message on stdin
+    (an argv prompt would hit the OS limit on a large diff). Runs in an empty
+    temp dir under --sandbox so the agent has nothing to read or change."""
+
+    def api_key(self) -> str | None:
+        return shutil.which("agy")
+
+    def api_key_env_var(self) -> str:
+        return "agy CLI"
+
+    def missing_credential(self) -> str:
+        return "agy CLI not found on PATH (install Antigravity's CLI and sign in)"
+
+    def add_message(
+        self, history: list[JsonDict], role: str, text: str, signature: str = ""
+    ) -> list[JsonDict]:
+        history.append({"role": role, "text": text})
+        return history
+
+    def build_request(self, system_prompt: str, history: list[JsonDict]) -> JsonDict:
+        return {"prompt": render_agy_prompt(system_prompt, history)}
+
+    def command(self) -> list[str]:
+        args = [
+            "agy",
+            "--input-format", "stream-json",
+            "--output-format", "stream-json",
+            "--model", self.entry.id,
+            "--sandbox",
+            "--disable-slash-commands",
+            "--print-timeout", f"{AGY_TIMEOUT_SECONDS}s",
+        ]
+        if self.entry.effort:
+            args += ["--effort", self.entry.effort]
+        # agy's -p takes the next argv word as the prompt; `-p=` leaves it to stdin.
+        return args + ["-p="]
+
+    def call_api(self, request_body: JsonDict) -> JsonDict:
+        prompt: str = request_body["prompt"]
+        if len(prompt) > AGY_MAX_MESSAGE_CHARS:
+            print(
+                f"Error: prompt is {len(prompt):,} characters; agy keeps only the first "
+                f"~{AGY_MAX_MESSAGE_CHARS:,} and drops the rest without saying so. "
+                "Send less (--reset, fewer --file) or pick a non-agy entry.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        line = json.dumps({"event": "user", "message": {"role": "user", "content": prompt}})
+        with tempfile.TemporaryDirectory(prefix="agent_reviewer_agy_") as cwd:
+            try:
+                result = subprocess.run(
+                    self.command(),
+                    input=line + "\n",
+                    capture_output=True,
+                    text=True,
+                    cwd=cwd,
+                    timeout=AGY_TIMEOUT_SECONDS + 60,
+                )
+            except subprocess.TimeoutExpired:
+                # Not retried: a review this slow will be as slow again.
+                raise RuntimeError(f"agy did not finish within {AGY_TIMEOUT_SECONDS}s") from None
+        return parse_agy_stream(result.stdout, result.returncode, result.stderr)
+
+    def extract_response(self, data: JsonDict) -> ModelReply:
+        status = str(data.get("status", ""))
+        stop = str(data.get("finished_reason") or status)
+        if data.get("error"):
+            stop = f"{stop}: {data['error']}"
+        usage = data.get("usage") or {}
+        return ModelReply(
+            text=str(data.get("response") or ""),
+            stop_reason=stop,
+            complete=status == "SUCCESS",
+            prompt_tokens=usage.get("input_tokens"),
+            # agy's output_tokens already counts the thinking it breaks out.
+            completion_tokens=usage.get("output_tokens"),
+            reasoning_tokens=usage.get("thinking_tokens"),
+            generation_id=str(data.get("conversation_id") or ""),
+        )
+
+
+def parse_agy_stream(stdout: str, returncode: int, stderr: str) -> JsonDict:
+    """The `result` payload from agy's stream-json output (its last such event)."""
+    for raw in reversed(stdout.splitlines()):
+        try:
+            event = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict) and event.get("event") == "result":
+            result = event.get("result")
+            if isinstance(result, dict):
+                return result
+    tail = stderr.strip()[-500:] or "(no stderr)"
+    raise RuntimeError(f"agy exited {returncode} without a result event: {tail}")
+
+
 ADAPTERS: dict[AccessMethod, type[Adapter]] = {
     "openrouter": OpenRouterAdapter,
     "gemini_api": GeminiAdapter,
     "openai_api": OpenAIAdapter,
+    "agy_cli": AgyAdapter,
 }
 
 
@@ -2625,7 +2774,7 @@ def main() -> None:
     # Anything past this point will call the model's API.
     if not adapter.api_key():
         print(
-            f"Error: {adapter.api_key_env_var()} not set "
+            f"Error: {adapter.missing_credential()} "
             f"(required by model {entry.key!r}, access_method {entry.access_method}).",
             file=sys.stderr,
         )
