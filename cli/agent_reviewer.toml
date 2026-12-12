@@ -49,14 +49,14 @@ catalog_reviewed = 2026-11-21
 #
 # Entries are listed deepest-first; the cheap ones are at the bottom.
 
-# 5x the price of codex-sol for the same context window — reach for it on
+# 4x the price of codex-sol for the same context window — reach for it on
 # load-bearing reviews (security boundaries, migrations, novel subsystems),
 # not as the everyday default.
 [[models]]
 key = "codex-astra"
-name = "Codex GPT-6.2 Astra — OpenRouter"
+name = "Codex GPT-6.3 Astra — OpenRouter"
 access_method = "openrouter"
-id = "openai/gpt-6.2-astra"
+id = "openai/gpt-6.3-astra"
 context_window = 1_050_000
 tag = "CODEX"
 
