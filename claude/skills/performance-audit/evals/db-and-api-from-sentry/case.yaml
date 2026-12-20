@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: db-and-api-from-sentry
+expected_outcome: |
+  Uses Sentry as the declared source for per-endpoint p50/p95 and slow spans, ranks DB queries by
+  total time from spans rather than connecting to production, names any uninstrumented gap, and
+  reports a top 3 for API speed and a top 3 for DB speed with evidence, saving, and effort.
