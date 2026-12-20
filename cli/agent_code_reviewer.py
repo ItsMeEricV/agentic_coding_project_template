@@ -406,6 +406,7 @@ class Roster:
     entries: list[ModelEntry]
     default_key: str
     catalog_reviewed: date
+    merge_gate_reviewers: tuple[str, ...] = ()
 
     def get(self, key: str) -> ModelEntry:
         for entry in self.entries:
@@ -520,7 +521,24 @@ def parse_config(raw: JsonDict) -> Roster:
         raise ConfigError(
             f"default {default!r} matches no entry; valid keys: {', '.join(sorted(seen))}"
         )
-    return Roster(entries=entries, default_key=default, catalog_reviewed=reviewed)
+
+    # Read by hooks/require-review-before-merge.sh; validated here so a typo
+    # fails on the next review run instead of blocking every large merge.
+    gate = raw.get("merge_gate_reviewers", [])
+    if not isinstance(gate, list) or not all(isinstance(k, str) and k for k in gate):
+        raise ConfigError("`merge_gate_reviewers` must be a list of roster keys")
+    unknown_gate = [k for k in gate if k not in seen]
+    if unknown_gate:
+        raise ConfigError(
+            f"`merge_gate_reviewers` names no entry: {', '.join(unknown_gate)}; "
+            f"valid keys: {', '.join(sorted(seen))}"
+        )
+    return Roster(
+        entries=entries,
+        default_key=default,
+        catalog_reviewed=reviewed,
+        merge_gate_reviewers=tuple(gate),
+    )
 
 
 def _positive_int(model: JsonDict, field: str, default: int, where: str) -> int:
@@ -2010,12 +2028,14 @@ def post_pr_review(
     summary: str,
     comments: list[JsonDict],
     attribution: str,
+    reviewer_key: str,
     diff: str = "",
 ) -> None:
     """Post a review with inline comments on the PR using gh API. The
     `attribution` tag (the roster entry's `tag`, e.g. "GEMINI") prefixes every
     comment + the review body so reviewers can tell at a glance which model
-    authored each.
+    authored each. The heading also names `reviewer_key`, the roster key, which
+    hooks/require-review-before-merge.sh matches; tags are shared across keys.
 
     Comments whose (path, line) pair isn't a valid RIGHT-side anchor in the
     PR diff get bucketed into the review body's "Additional comments"
@@ -2074,7 +2094,8 @@ def post_pr_review(
         else:
             invalid_fallback.append(c)
 
-    body_parts = [f"## [{attribution}] Code Review", "", summary]
+    heading = f"## [{attribution}] Code Review — {reviewer_key}"
+    body_parts = [heading, "", summary]
     if invalid_fallback:
         body_parts += [
             "",
@@ -2132,7 +2153,7 @@ def post_pr_review(
         # bucketing invalids — this path shouldn't normally fire.
         print("Warning: review POST failed, retrying as body-only", file=sys.stderr)
         print(f"  gh error: {result.stderr[:200]}", file=sys.stderr)
-        fallback_body = f"## [{attribution}] Code Review\n\n{summary}\n\n"
+        fallback_body = f"{heading}\n\n{summary}\n\n"
         for c in comments:
             fallback_body += f"**{c['path']}**"
             if c.get("line"):
@@ -2581,6 +2602,7 @@ def review_pr(
         summary,
         comments,
         attribution=adapter.entry.tag,
+        reviewer_key=adapter.entry.key,
         diff=diff,
     )
     print(f"--> Review posted to PR #{pr_number}", file=sys.stderr)

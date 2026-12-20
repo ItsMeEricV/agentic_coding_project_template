@@ -22,6 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_code_reviewer import (  # noqa: E402
+    post_pr_review,
     AGY_MAX_MESSAGE_CHARS,
     AGY_PART_CHARS,
     CHARS_PER_TOKEN,
@@ -271,6 +272,27 @@ class ParseConfigTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             parse_config(raw)
 
+    def test_merge_gate_reviewers_default_empty(self):
+        self.assertEqual(parse_config(_raw()).merge_gate_reviewers, ())
+
+    def test_merge_gate_reviewers_parsed(self):
+        raw = _raw()
+        raw["merge_gate_reviewers"] = ["a"]
+        self.assertEqual(parse_config(raw).merge_gate_reviewers, ("a",))
+
+    def test_rejects_merge_gate_reviewer_not_in_roster(self):
+        raw = _raw()
+        raw["merge_gate_reviewers"] = ["a", "nope"]
+        with self.assertRaises(ConfigError) as ctx:
+            parse_config(raw)
+        self.assertIn("nope", str(ctx.exception))
+
+    def test_rejects_merge_gate_reviewers_not_a_list(self):
+        raw = _raw()
+        raw["merge_gate_reviewers"] = "a"
+        with self.assertRaises(ConfigError):
+            parse_config(raw)
+
     def test_catalog_reviewed_is_a_date(self):
         self.assertEqual(parse_config(_raw()).catalog_reviewed, date(2026, 1, 1))
 
@@ -467,6 +489,22 @@ def fake_subprocess(*answers: tuple[int, str, str]):
         return subprocess.CompletedProcess(args, code, out, err)
 
     return mock.patch.object(subprocess, "run", run), calls
+
+
+class PostPrReviewTests(unittest.TestCase):
+    def test_heading_names_roster_key_for_the_merge_hook(self):
+        posted: list[str] = []
+        info = json.dumps({"title": "t", "body": "", "headRefOid": "abc"})
+
+        def run(args: list[str], **kw: object) -> subprocess.CompletedProcess[str]:
+            if "--input" in args:
+                posted.append(str(kw["input"]))
+            return subprocess.CompletedProcess(args, 0, info, "")
+
+        with mock.patch.object(subprocess, "run", run), redirect_stderr(StringIO()):
+            post_pr_review("7", "Looks fine.", [], attribution="GEMINI", reviewer_key="gemini-neon-agy")
+        body = json.loads(posted[0])["body"]
+        self.assertTrue(body.startswith("## [GEMINI] Code Review — gemini-neon-agy\n"))
 
 
 class PrDiffTests(unittest.TestCase):

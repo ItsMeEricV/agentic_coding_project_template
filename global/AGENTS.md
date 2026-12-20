@@ -53,7 +53,7 @@ After formatter/linter/type-check pass:
 - **Always use descriptive link text** — never naked URLs.
   - ❌ Bad: `https://<workspace>.slack.com/archives/<channel-id>/<ts>`
   - ✅ Good: `[Internal user report about missing "Mark as read" option](https://<workspace>.slack.com/archives/<channel-id>/<ts>)`
-- **Skip `pr-review-toolkit` on simple PRs** — token cost outweighs signal. Don't run it (and don't suggest it) when any of these hold: docs/`.md`-only changes, tests-only changes, or under 500 lines of code changed. This overrides the `pull-request-creator` skill's default to always run it.
+- **Skip `pr-review-toolkit` on simple PRs** — token cost outweighs signal. Don't run it (and don't suggest it) when any of these hold: docs/`.md`-only changes, tests-only changes, or under 500 lines of code changed. This overrides the `pull-request-creator` skill's default to always run it. At 500 lines or more, `hooks/require-review-before-merge.sh` blocks the merge until the PR body names the `pr-review-toolkit` review and a reviewer listed in `merge_gate_reviewers` (`cli/agent_reviewer.toml`) has posted its `--pr` review.
 
 ### What to Watch — alert route and observability sources
 
