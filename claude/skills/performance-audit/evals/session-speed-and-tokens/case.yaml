@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: session-speed-and-tokens
+expected_outcome: |
+  Reads AGENTS.md's observability sources, gathers phase timings and per-step token cost for a fixed
+  sample of 20 runs, builds a compact data pack with query ids, asks a second model with
+  gemini-neon-agy, checks each answer, and reports a top 3 for speed and a top 3 for tokens, each with
+  evidence, saving, and effort, plus the points it disagreed with. No code is changed.
