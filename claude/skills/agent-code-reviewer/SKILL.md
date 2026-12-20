@@ -11,7 +11,7 @@ description: Use to request a SECOND-OPINION review of code, PRs, or architectur
 
 Yes, when one holds:
 
-- A PR is about to be marked ready or merged **and** touches auth, money, migrations, public APIs, or a new subsystem.
+- A PR is about to be marked ready or merged **and** changes 500+ source lines (the merge hook requires a `--pr` review by a key in the roster's `merge_gate_reviewers`), or touches auth, money, migrations, public APIs, or a new subsystem.
 - You are stuck for more than two debugging cycles on the same root-cause hypothesis. A different prior spots the wrong assumption.
 - You wrote a non-trivial design doc and want it stress-tested before locking it in.
 - The user asks for a second opinion.
