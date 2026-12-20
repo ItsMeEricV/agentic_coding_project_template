@@ -8,7 +8,7 @@
 # including which API keys are actually set in your environment.
 
 # Model used when --model is omitted. Must match a key below.
-default = "codex-sol"
+default = "gemini-neon"
 
 # The day the model catalog was last weighed against this roster. A listing
 # after it that could change an entry is reported at every session start and on
@@ -16,7 +16,7 @@ default = "codex-sol"
 # (`claude-opus-5.5` -> `claude-opus-6`), or a family no entry uses from a
 # vendor below (`gemini-4-argon` beside `gemini-3.1-pro`). Decide, then move
 # the date; declining counts.
-catalog_reviewed = 2026-11-21
+catalog_reviewed = 2026-12-20
 
 # Keys whose posted --pr review counts as the second review that
 # hooks/require-review-before-merge.sh wants before a PR over 500 changed lines
@@ -120,6 +120,14 @@ key = "gemini-hydrogen"
 name = "Gemini 4 Hydrogen — OpenRouter"
 access_method = "openrouter"
 id = "google/gemini-4-hydrogen"
+context_window = 1_050_000
+tag = "GEMINI"
+
+[[models]]
+key = "gemini-helium"
+name = "Gemini Helium — OpenRouter"
+access_method = "openrouter"
+id = "google/gemini-helium"
 context_window = 1_050_000
 tag = "GEMINI"
 
