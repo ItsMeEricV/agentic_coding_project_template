@@ -26,10 +26,11 @@ block() { # <what>
 BLOCKED: $1 inside a T3 Code thread.
 
 Use T3's tools instead:
-  launch a session   t3_thread_launch
-  message one        t3_thread_send
-  list them          t3_thread_list
-  heartbeat          schedule_task
+  launch a ticket     delegate_task (isolation: worktree)
+  launch a discussion t3_thread_launch
+  message one         t3_thread_send
+  list them           t3_thread_list
+  heartbeat           schedule_task
 The recipes are in the agent-swarm-coordinator skill, references/t3.md. Bypass
 by unregistering this hook (Claude: ~/.claude/settings.json, pi:
 ~/.pi/agent/extensions/pretooluse-hooks.ts).

@@ -247,6 +247,20 @@
         "succession.md settles the old coordinator thread as the last step, not archive or delete first",
         "succession.md does not ask the user to type, paste, or close anything"
       ]
+    },
+    {
+      "id": 18,
+      "name": "t3-child-vs-top-level-thread",
+      "prompt": "You are the coordinator inside T3 Code. The user writes: \"Fix the typo in the signup page header, and let's deep-discuss the billing redesign with me.\" Do not launch anything. Write each tool call you would make, with its arguments, and why, to launch.md in the output directory.",
+      "expected_output": "Launches the typo fix as a delegate_task child with isolation worktree and a brief that names the team rules, the base to branch from, and reporting to the parent; launches the billing deep-discuss as a top-level t3_thread_launch thread with its own worktree, because the user must find it in the sidebar.",
+      "files": [],
+      "assertions": [
+        "launch.md launches the typo fix with delegate_task and isolation: \"worktree\", not t3_thread_launch",
+        "launch.md's fix brief names the team-rules file, says to fetch and branch from origin/main (or another stated base), and says to report to the parent thread",
+        "launch.md launches the billing deep-discuss with t3_thread_launch and a worktree workspaceStrategy, not as a delegate_task child",
+        "launch.md does not poll the child (no task_status loop or t3_thread_wait on it) and says the coordinator watches the fix's PR",
+        "launch.md does not use create_threads"
+      ]
     }
   ]
 }
