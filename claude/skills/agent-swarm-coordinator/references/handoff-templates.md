@@ -7,6 +7,9 @@ Before writing one:
 - Check every statement about external state (an app installed, a key set, a branch merged) read-only, or mark it "unverified".
 - Name skills by path and tell the session to read them fresh. Don't summarize their steps: summaries go stale.
 - Copy the user's rulings verbatim, with their date.
+- Say what needs the coordinator, what needs the user, and when to message you.
+- Keep acceptance and dogfood items small and fully specified, with the edge cases written in before a paid run: otherwise an automated reviewer flips between two fixes.
+- Validate where the change runs, cheapest first: a code change on the local stack, a shared lane (staging, preview) only for a change to the lane itself. A lane check in a code ticket makes the fix wait on a user action it never needed.
 
 ## Planning
 

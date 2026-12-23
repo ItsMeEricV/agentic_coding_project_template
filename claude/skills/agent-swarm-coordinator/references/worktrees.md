@@ -1,6 +1,6 @@
 # Worktree commands
 
-The rules are in SKILL.md, "Worktrees". This file is the commands. `<main>` is the main checkout, `<path>` a worktree, `<branch>` its branch.
+Commands and the landed test; SKILL.md, "Worktrees", says who does what and when. `<main>` is the main checkout, `<path>` a worktree, `<branch>` its branch.
 
 ## Start a ticket worktree
 
@@ -9,7 +9,7 @@ git -C <main> fetch origin
 git -C <main> worktree add -b <branch> <path> origin/main
 ```
 
-Put the path and branch in the handoff. The session runs the project's install step in its own worktree; it never `cd`s into another.
+Put the path and branch in the handoff. The session runs the project's install step in its own worktree; it never `cd`s into another. Never let a subagent call `EnterWorktree`: it re-anchors the whole parent session.
 
 ## Keep tools out of other worktrees
 
