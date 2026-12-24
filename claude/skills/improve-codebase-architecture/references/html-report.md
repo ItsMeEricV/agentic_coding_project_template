@@ -68,7 +68,7 @@ Pick the pattern that fits the candidate. Mix them. Don't make every diagram loo
 
 ### Mermaid graph (the workhorse for dependencies / call flow)
 
-Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and look at the mess." Wrap it in a Tailwind-styled card so it doesn't feel parachuted in. Use `linkStyle` to colour leakage edges red and `classDef` to make the deep module dark. Sequence diagrams work well for "before: 6 round-trips; after: 1." Quote any label with punctuation (`A["parse(input)"]`), or Mermaid fails to render, and escape `<`, `>`, and `&` in code you quote.
+Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and look at the mess." Wrap it in a Tailwind-styled card so it doesn't feel parachuted in. Use `linkStyle` to colour leakage edges red and `classDef` to make the deep module dark. Sequence diagrams work well for "before: 6 round-trips; after: 1." Quote any label with punctuation (`A["parse(input)"]`), or Mermaid fails to render, and write `<` and `>` in labels as `#lt;` and `#gt;`, or Mermaid drops the text. Everywhere else, use the usual HTML escapes.
 
 ```html
 <div class="rounded-lg border border-slate-200 bg-white p-4">
