@@ -38,6 +38,7 @@ from agent_code_reviewer import (  # noqa: E402
     FocusArea,
     FocusRecord,
     _build_line_content_index,
+    _parse_diff_anchorable_lines,
     _path_matches_any,
     annotate_diff_with_line_numbers,
     build_pr_prompt,
@@ -186,6 +187,60 @@ class LineContentIndexTests(unittest.TestCase):
         )
         index = _build_line_content_index(diff)
         self.assertEqual(index["foo.txt"]["duplicate"], [1, 3])
+
+
+def _two_line_file(header: str) -> str:
+    """`first.txt` then a second file under `header`, whose only line is new line 7."""
+    return (
+        "diff --git a/first.txt b/first.txt\n--- a/first.txt\n+++ b/first.txt\n"
+        f"@@ -0,0 +1,1 @@\n+one\ndiff --git {header}\n@@ -6,0 +7,1 @@\n+seven\n"
+    )
+
+
+class DiffGrammarTests(unittest.TestCase):
+    """Every reader of a diff must agree on which file and line each row is."""
+
+    def _assert_second_file(self, header: str, path: str) -> None:
+        diff = _two_line_file(header)
+        self.assertEqual(_parse_diff_anchorable_lines(diff), {"first.txt": {1}, path: {7}})
+        self.assertEqual(
+            _build_line_content_index(diff), {"first.txt": {"one": [1]}, path: {"seven": [7]}}
+        )
+        self.assertEqual(dict(churn_by_file(diff)), {"first.txt": 1, path: 1})
+        self.assertEqual(plan_pr_input(diff, ignore_paths=[path]).excluded, {"--ignore-path": [path]})
+
+    def test_path_with_spaces(self):
+        self._assert_second_file("a/src/my file.py b/src/my file.py", "src/my file.py")
+
+    def test_path_containing_the_header_separator(self):
+        self._assert_second_file("a/x b/y.py b/x b/y.py", "x b/y.py")
+
+    def test_renamed_path_with_spaces(self):
+        self._assert_second_file("a/old name.py b/new name.py", "new name.py")
+
+    def test_quoted_non_ascii_path(self):
+        self._assert_second_file(r'"a/caf\303\251.py" "b/caf\303\251.py"', "café.py")
+
+    def test_rename_from_quoted_to_plain_path(self):
+        self._assert_second_file(r'"a/caf\303\251.py" b/cafe.py', "cafe.py")
+
+    def test_changed_lines_that_look_like_file_headers(self):
+        diff = (
+            "diff --git a/f.sql b/f.sql\n--- a/f.sql\n+++ b/f.sql\n@@ -1,2 +1,3 @@\n"
+            "--- old comment\n+++ counter;\n+after\n context\n"
+        )
+        self.assertEqual(_parse_diff_anchorable_lines(diff), {"f.sql": {1, 2, 3}})
+        self.assertEqual(
+            _build_line_content_index(diff),
+            {"f.sql": {"++ counter;": [1], "after": [2], "context": [3]}},
+        )
+        self.assertEqual(churn_by_file(diff), [("f.sql", 3)])
+        self.assertIn("L1 +++ counter;\nL2 +after\nL3  context", annotate_diff_with_line_numbers(diff))
+
+    def test_only_newlines_end_a_line(self):
+        diff = "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -0,0 +1,2 @@\n+a\x0c b\n+c\n"
+        self.assertEqual(_build_line_content_index(diff), {"f": {"a\x0c b": [1], "c": [2]}})
+        self.assertIn("L1 +a\x0c b\nL2 +c", annotate_diff_with_line_numbers(diff))
 
 
 if __name__ == "__main__":
