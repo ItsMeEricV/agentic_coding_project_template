@@ -156,11 +156,11 @@ import tomllib
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Literal, TypedDict, get_args
+from typing import Any, Literal, NamedTuple, TypedDict, get_args
 
 # --- Config ---
 
@@ -1785,11 +1785,11 @@ def plan_pr_input(
     excluded: dict[str, list[str]] = {}
     trimmable: dict[str, list[DiffFile]] = {category: [] for category in TRIM_WHEN_LARGE}
     for block in blocks:
-        match = re.match(r"diff --git a/(\S+) b/(\S+)", block)
-        if not match:
+        paths = _diff_header_paths(block.split("\n", 1)[0])
+        if not paths:
             kept.append(block)  # malformed — keep so we don't silently drop content
             continue
-        file = DiffFile(match.group(1), match.group(2), block, _estimate_tokens(block))
+        file = DiffFile(*paths, block, _estimate_tokens(block))
         if not file.matches(keep_paths):
             category = (
                 _never_send_category(file)
@@ -1867,6 +1867,66 @@ def get_pr_info(pr_number: str) -> JsonDict:
     return json.loads(result.stdout)
 
 
+_DIFF_HEADER_RE = re.compile(
+    r'diff --git (?:"a/(?P<qa>(?:[^"\\]|\\.)*)"|a/(?P<a>.*?)) (?:"b/(?P<qb>(?:[^"\\]|\\.)*)"|b/(?P<b>.*))$'
+)
+
+
+def _diff_header_paths(line: str) -> tuple[str, str] | None:
+    """The (old, new) paths of a `diff --git` line, or None for any other line.
+    Git quotes and octal-escapes unusual paths, but leaves spaces bare."""
+    names = line.removeprefix("diff --git ")
+    half = len(names) // 2
+    # Not a rename: `a/X b/X`, which is unambiguous even when X contains ` b/`.
+    if names != line and names[:half] == "a/" + names[half + 3 :] and names[half : half + 3] == " b/":
+        return names[2:half], names[2:half]
+    match = _DIFF_HEADER_RE.match(line)
+    if not match:
+        return None
+
+    def unquote(quoted: str) -> str:
+        return quoted.encode().decode("unicode_escape").encode("latin-1").decode(errors="replace")
+
+    old = match["a"] if match["qa"] is None else unquote(match["qa"])
+    new = match["b"] if match["qb"] is None else unquote(match["qb"])
+    return old, new
+
+
+class DiffLine(NamedTuple):
+    """One line of a unified diff. `marker` is `+`, `-` or a space inside a
+    hunk and empty elsewhere; `new_line` is set for `+` and space."""
+
+    path: str | None
+    marker: str
+    new_line: int | None
+    raw: str
+
+
+def _walk_diff(diff: str) -> Iterator[DiffLine]:
+    """The only reader of hunk grammar. File headers sit outside hunks, so a
+    `+++` inside one is an added line that starts with `++`."""
+    path: str | None = None
+    new_line = 0
+    in_hunk = False
+    # Not splitlines(), which also splits on form feeds inside a line.
+    for raw in diff.removesuffix("\n").split("\n"):
+        if raw.startswith("diff --git "):
+            paths = _diff_header_paths(raw)
+            path = paths[1] if paths else None
+            in_hunk = False
+        elif hunk := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw):
+            new_line = int(hunk.group(1))
+            in_hunk = True
+        elif in_hunk and raw.startswith(("+", " ")):
+            yield DiffLine(path, raw[0], new_line, raw)
+            new_line += 1
+            continue
+        elif in_hunk and raw.startswith("-"):
+            yield DiffLine(path, "-", None, raw)
+            continue
+        yield DiffLine(path, "", None, raw)
+
+
 def _parse_diff_anchorable_lines(diff: str) -> dict[str, set[int]]:
     """Return {path: set of new-file line numbers eligible for RIGHT-side
     inline review comments} for a unified diff.
@@ -1883,33 +1943,12 @@ def _parse_diff_anchorable_lines(diff: str) -> dict[str, set[int]]:
     are LEFT-side only.
     """
     result: dict[str, set[int]] = {}
-    current_path: str | None = None
-    current_new_line = 0
-    in_hunk = False
-    for raw in diff.splitlines():
-        m = re.match(r"^diff --git a/\S+ b/(\S+)", raw)
-        if m:
-            path = m.group(1)
-            result.setdefault(path, set())
-            current_path = path
-            in_hunk = False
+    for line in _walk_diff(diff):
+        if line.path is None:
             continue
-        if current_path is None:
-            continue
-        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
-        if m:
-            current_new_line = int(m.group(1))
-            in_hunk = True
-            continue
-        if not in_hunk:
-            continue
-        if raw.startswith("+") and not raw.startswith("+++"):
-            result[current_path].add(current_new_line)
-            current_new_line += 1
-        elif raw.startswith(" "):
-            result[current_path].add(current_new_line)
-            current_new_line += 1
-        # '-' lines: no new-file advance. Other lines ('\\ No newline...'): skip.
+        anchorable = result.setdefault(line.path, set())
+        if line.new_line is not None:
+            anchorable.add(line.new_line)
     return result
 
 
@@ -1922,32 +1961,10 @@ def annotate_diff_with_line_numbers(diff: str) -> str:
     line number. Deletions (`-`) and other lines (headers, hunk markers,
     `\\ No newline...`) pass through unchanged.
     """
-    out: list[str] = []
-    current_new_line = 0
-    in_hunk = False
-    for raw in diff.splitlines():
-        if re.match(r"^diff --git a/\S+ b/(\S+)", raw):
-            in_hunk = False
-            out.append(raw)
-            continue
-        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
-        if m:
-            current_new_line = int(m.group(1))
-            in_hunk = True
-            out.append(raw)
-            continue
-        if not in_hunk:
-            out.append(raw)
-            continue
-        if raw.startswith("+") and not raw.startswith("+++"):
-            out.append(f"L{current_new_line} {raw}")
-            current_new_line += 1
-        elif raw.startswith(" "):
-            out.append(f"L{current_new_line} {raw}")
-            current_new_line += 1
-        else:
-            out.append(raw)
-    return "\n".join(out)
+    return "\n".join(
+        line.raw if line.new_line is None else f"L{line.new_line} {line.raw}"
+        for line in _walk_diff(diff)
+    )
 
 
 def _build_line_content_index(diff: str) -> dict[str, dict[str, list[int]]]:
@@ -1960,34 +1977,12 @@ def _build_line_content_index(diff: str) -> dict[str, dict[str, list[int]]]:
     we index `"foo"`; for ` foo` (context) we also index `"foo"`. Deletions
     are not indexed (LEFT-side only)."""
     result: dict[str, dict[str, list[int]]] = {}
-    current_path: str | None = None
-    current_new_line = 0
-    in_hunk = False
-    for raw in diff.splitlines():
-        m = re.match(r"^diff --git a/\S+ b/(\S+)", raw)
-        if m:
-            path = m.group(1)
-            result.setdefault(path, {})
-            current_path = path
-            in_hunk = False
+    for line in _walk_diff(diff):
+        if line.path is None:
             continue
-        if current_path is None:
-            continue
-        m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
-        if m:
-            current_new_line = int(m.group(1))
-            in_hunk = True
-            continue
-        if not in_hunk:
-            continue
-        if raw.startswith("+") and not raw.startswith("+++"):
-            content = raw[1:]
-            result[current_path].setdefault(content, []).append(current_new_line)
-            current_new_line += 1
-        elif raw.startswith(" "):
-            content = raw[1:]
-            result[current_path].setdefault(content, []).append(current_new_line)
-            current_new_line += 1
+        by_content = result.setdefault(line.path, {})
+        if line.new_line is not None:
+            by_content.setdefault(line.raw[1:], []).append(line.new_line)
     return result
 
 
@@ -2213,18 +2208,9 @@ def entries_that_fit(roster: Roster, needed_chars: int, overhead_chars: int) -> 
 def churn_by_file(diff: str) -> list[tuple[str, int]]:
     """Added plus removed lines per file, most churned first. File headers do not count."""
     counts: dict[str, int] = {}
-    current: str | None = None
-    for line in diff.splitlines():
-        match = re.match(r"diff --git a/(\S+) b/(\S+)", line)
-        if match:
-            path = match.group(2)
-            counts.setdefault(path, 0)
-            current = path
-            continue
-        if current is None or line.startswith(("+++", "---")):
-            continue
-        if line.startswith(("+", "-")):
-            counts[current] += 1
+    for line in _walk_diff(diff):
+        if line.path is not None:
+            counts[line.path] = counts.get(line.path, 0) + (line.marker in ("+", "-"))
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 
 

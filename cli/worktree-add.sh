@@ -14,8 +14,8 @@
 #        STUDIO_PORT  = 5555 + N
 #        WORKTREE_DB  = <base>_dev_<name>
 #        COMPOSE_PROJECT_NAME = <base>-<name>
-#      where N is the count of existing git worktrees (so first new worktree
-#      gets +1, second gets +2, etc.).
+#      where N is the lowest number from 1 up whose two ports no existing
+#      worktree's .env.docker uses.
 #   4. Prints the bring-up commands for the new worktree.
 #
 # Assumes:
@@ -41,8 +41,19 @@ if [[ ! -f .env.docker.example ]]; then
   exit 65
 fi
 
-# Count existing worktrees (each `worktree <path>` line in `git worktree list --porcelain`).
-n=$(git worktree list --porcelain | grep -c '^worktree ')
+# Ports every existing worktree has claimed in its .env.docker, one per line.
+# Counting worktrees instead would reuse a live port once one is removed.
+used_ports=$(
+  git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r tree; do
+    if [[ -f $tree/.env.docker ]]; then
+      sed -nE "s/^(WEB_PORT|STUDIO_PORT)=[\"']?([0-9]+).*/\2/p" "$tree/.env.docker"
+    fi
+  done
+)
+port_used() { grep -qx "$1" <<< "$used_ports"; }
+
+n=1
+while port_used $((3000 + n)) || port_used $((5555 + n)); do n=$((n + 1)); done
 
 # Derive the project base from COMPOSE_PROJECT_NAME in .env.docker.example.
 # Expected default: `<base>-main` → base = everything before `-main`.
