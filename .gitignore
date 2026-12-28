@@ -64,3 +64,6 @@ coverage/
 # deep-research skill output
 /reports/
 /research_notes/
+
+# Results of claude plugin eval
+claude/skills/*/evals/results/
