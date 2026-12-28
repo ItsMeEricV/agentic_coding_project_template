@@ -1,0 +1,7 @@
+{
+  "default": "deep",
+  "models": [
+    { "key": "deep", "id": "vendor/deep-1", "access_method": "openrouter" },
+    { "key": "lite", "id": "vendor/lite-1", "access_method": "openrouter" }
+  ]
+}
