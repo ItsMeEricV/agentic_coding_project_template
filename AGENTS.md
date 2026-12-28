@@ -123,7 +123,7 @@ If your project uses Docker for local development:
 
 ### What to Watch — alert route and observability sources
 
-Declared here so the `pull-request-creator` skill's **What to Watch** block (read by a loop agent after deploy) knows where to alert and which sources an item may name. Leave a line out to inherit the user-level default from `~/.claude/CLAUDE.md`; declare it to override outright.
+Declared here so the `pull-request-creator` skill's **What to Watch** block (read by a loop agent after deploy) knows where to alert and which sources an item may name. The `performance-audit` skill reads the same observability sources to pick its tools. Leave a line out to inherit the user-level default from `~/.claude/CLAUDE.md`; declare it to override outright.
 
 - **Deploy alerts:** _not declared — inherits user-level default_
 - **Observability sources:** _not declared — inherits user-level default_
