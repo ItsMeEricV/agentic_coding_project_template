@@ -19,6 +19,8 @@ An audit is only as good as its evidence. This skill turns "make it faster and c
 
 Read the **What to Watch → Observability sources** line in the project's `AGENTS.md`; when the project declares none, the user-level default in `~/.claude/CLAUDE.md` applies. It names the tools you may use (Honeycomb, Sentry, Axiom, Datadog, a model-call ledger, an app's own MCP or admin API) and the environments and datasets they hold. Use only declared sources, and check each one answers before you rely on it. When a source the audit needs is not declared, say so in the report rather than guessing a dashboard.
 
+Bills are the exception, because projects rarely declare them and a cost audit starts there. When the user asked about cost and no bill is declared, ask them once for the last full month's invoice, by product, or for read access to billing. What they give you counts as declared. Do not rank or estimate dollars without it; if they have none, report infrastructure cost as a gap.
+
 Then read the project's own data rules: which environments you may read, whether production databases or transcripts are off limits, which commands cost money. A performance audit is read-only. Never connect to a production database, read user content, or run a paid job unless the project says you may.
 
 `references/sources.md` has a recipe per tool (Honeycomb, Sentry, Axiom, pg_stat_statements, a model ledger, vendor bills).
