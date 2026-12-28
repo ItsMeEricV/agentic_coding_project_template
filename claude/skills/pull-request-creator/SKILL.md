@@ -57,7 +57,7 @@ Examples: `[Hidden Channels Modal] Logic updates - Phase 5`, `[Search] Improve a
 
 ## Body template (all sections, always)
 
-Include every section in this order. If a section is empty, leave a placeholder bullet — never omit the header. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer.
+Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. `hooks/require-review-before-merge.sh` stops a pull request that does. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
 
 ````markdown
 **Summary 📝**
@@ -122,6 +122,15 @@ Co-Authored-By: Claude <model version>
 ````
 
 **Rules:** Summary: exactly one sentence. What this PR does: **3 bullets max**, one line each — less is more; the diff carries the detail. Testing: manual verification only — never mention unit tests, linters, type checks, or build commands, since CI gates all of them before merge. What to Watch: the yaml block is the only content besides the standing alert line; `watch: none` plus `reason:` when nothing qualifies (schema and rules in the reference). Links: descriptive text, never naked URLs. Formatting: emoji-after-titles, blank line after each header, no `---` separators, conversational bullets.
+
+**In Infinitary** (`infinitary-change-axi`, no MCP create call): put the filled template in the story's `projectText`, which sits above the app's own write-up, so preflight and title rules still apply. Write the story file first, then run the command by itself with the file's full path. End `projectText`, after the `Co-Authored-By` line, with an open fold that you never close, so the app's write-up lands inside it:
+
+```html
+<details>
+<summary>Full write-up</summary>
+```
+
+To correct the template after the pull request is open, edit that passage with `infinitary-change-axi open --around`.
 
 ## Review comments
 

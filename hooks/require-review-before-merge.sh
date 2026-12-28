@@ -1,30 +1,44 @@
 #!/usr/bin/env bash
-# PreToolUse hook: refuses a PR merge over 500 changed lines (markdown and
-# lockfiles excluded) unless it has had two reviews:
-#   1. pr-review-toolkit, named in the PR body;
-#   2. a second reviewer from `merge_gate_reviewers` in cli/agent_reviewer.toml,
-#      proved by the review `agent_code_reviewer.py --pr` posts (heading
-#      `## [TAG] Code Review — <key>`), or a PR body line `Second review: <key>`.
-# The list is read from the PR's base branch, so a PR can't loosen its own gate;
-# a repo without one falls back to the roster next to this hook. Covers
-# `gh pr merge` in Bash and the GitHub and T3 merge tools. Exit 2 blocks.
+# PreToolUse hook, exit 2 blocks. PR sections: pr-sections.py checks them at infinitary-change-axi
+# prepare, open and merge-card, and at every merge (gh pr merge, GitHub and T3 tools).
+# Reviews: a merge of 500+ changed lines (markdown and lockfiles excluded) needs
+# pr-review-toolkit named in the PR body and a second review, `## [TAG] Code Review — <key>`
+# or a body line `Second review: <key>`, by a key in `merge_gate_reviewers`, read from
+# the PR's base branch so a PR can't loosen its gate, else from the roster beside this.
 set -uo pipefail
 
 LIMIT=500
 ROSTER=cli/agent_reviewer.toml
-fallback="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)/$ROSTER"
+here=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Infinitary runs a kept copy of this file alone, so its neighbours are read
+# from the installed hooks folder.
+[ -f "$here/pr-sections.py" ] || here="$HOME/.claude/hooks"
+fallback="$(cd -P "$here/.." 2>/dev/null && pwd)/$ROSTER"
+
+sections() { # <call|merge|pull>, JSON on stdin
+  python3 "$here/pr-sections.py" "$1" && return 0
+  local code=$?
+  [ "$code" = 2 ] || echo "PR sections: the check could not run (exit $code), so the call is stopped." >&2
+  exit 2
+}
 
 input=$(cat)
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
+# Only a call that can send pull request text or merge goes further, so a
+# broken tool here never stops unrelated work.
+case "$input" in *infinitary-change-axi* | *merge*) ;; *) exit 0 ;; esac
+tool=$(printf '%s' "$input" | jq -r '.tool_name // ""') || { echo "Blocked: jq could not read the call." >&2; exit 2; }
+case "$tool:$input" in
+  Bash:*infinitary-change-axi* | mcp__infinitary__app_command:*infinitary-change-axi*) sections call <<<"$input" ;;
+esac
 pr=""
 repo=""
 
 case "$tool" in
   Bash)
-    cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-    printf '%s' "$cmd" | rg -q 'gh\s+pr\s+merge' || exit 0
-    pr=$(printf '%s' "$cmd" | rg -o 'gh\s+pr\s+merge\s+(\S+)' -r '$1' | head -1)
-    repo=$(printf '%s' "$cmd" | rg -o '(?:-R|--repo)[ =](\S+)' -r '$1' | head -1)
+    # Parsed, so a command that only quotes `gh pr merge` is not read as a merge.
+    found=$(sections merge <<<"$input") || exit 2
+    [ -n "$found" ] || exit 0
+    { read -r _; IFS= read -r pr; IFS= read -r repo; } <<<"$found"
     ;;
   mcp__github__merge_pull_request)
     pr=$(printf '%s' "$input" | jq -r '.tool_input.pullNumber // .tool_input.pull_number // ""')
@@ -46,7 +60,9 @@ fi
 
 args=(pr view "$pr" --json body,files,reviews,url,baseRefName)
 [ -n "$repo" ] && args+=(-R "$repo")
-json=$(gh "${args[@]}" 2>/dev/null) || block "could not read PR $pr to check its review record."
+json=$(gh "${args[@]}" 2>/dev/null) || block "could not read PR $pr to check its sections and review record."
+
+sections pull <<<"$json"
 
 lines=$(printf '%s' "$json" | jq '[.files[] | select(.path | test("(\\.md$|lock\\.yaml$|lock\\.json$|\\.lock$)") | not) | .additions + .deletions] | add // 0')
 [ "$lines" -lt "$LIMIT" ] && exit 0

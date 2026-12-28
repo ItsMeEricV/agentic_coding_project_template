@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Test harness for require-review-before-merge.sh. A fake `gh` on PATH answers
 # `gh pr view` with $FAKE_PR and `gh api` with $FAKE_ROSTER (missing -> 404).
+# Intent: the review gate the hook's header states. The pull requests here belong
+# to owner `o`, so the section check, owned by test-pr-sections.py, skips them.
 #
 # Run:  bash hooks/test-require-review-before-merge.sh
 # Exits non-zero if any case fails.
@@ -26,7 +28,8 @@ chmod +x "$tmp/bin/gh"
 
 # A copy of the hook with no roster beside it, to test the missing-list block.
 mkdir -p "$tmp/lone/hooks"
-cp "$HOOK" "$tmp/lone/hooks/"
+cp "$HOOK" "$here/pr-sections.py" "$tmp/lone/hooks/"
+git -C "$tmp/lone" init -q && git -C "$tmp/lone" remote add origin https://github.com/acme/standards.git
 
 echo 'merge_gate_reviewers = ["codex-sol", "gemini-neon"]' > "$tmp/roster.toml"
 echo 'default = "codex-sol"' > "$tmp/roster-nolist.toml"
