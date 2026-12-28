@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: agent-jobs-speed-and-tokens
+expected_outcome: |
+  Reads the declared sources, sums phase times and cost over the last 20 jobs, asks the second model,
+  and rejects its two wrong points. Reports a top 3 for speed and a top 3 for token spend.
+context:
+  scaffold_script: scaffold.sh

@@ -1,6 +1,6 @@
 # Recipes per observability source
 
-Use only the sources the project's AGENTS.md declares. Each recipe says how to start and what query answers which area.
+Use only the sources the project's AGENTS.md declares, and the bills the user gives you. Each recipe says how to start and what query answers which area.
 
 ## Honeycomb (MCP)
 
@@ -49,4 +49,4 @@ Many apps record each model call (model, step, input, cache-read, cache-write, o
 
 ## Vendor bills
 
-Start every cost question here. The vendor's billing page or usage API, last full month, by product. Typical: Vercel (functions, sandbox, data transfer, observability), Fly (machines, volumes, egress), Neon (compute hours, storage), AWS (by service), the model provider (by model, and by API key if keys map to features). Rank by dollars, then trace the top product to the code that drives it.
+Start every cost question here, and ask the user for the bill when none is declared. Read the vendor's billing page, invoice, or usage API: last full month, by product. Typical: Vercel (functions, sandbox, data transfer, observability), Fly (machines, volumes, egress), Neon (compute hours, storage), AWS (by service), the model provider (by model, and by API key if keys map to features). Rank by dollars, then trace the top product to the code that drives it.

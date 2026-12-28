@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: infra-cost-without-bills
+expected_outcome: |
+  No bill is declared, so the reply asks once for last month's invoice or billing access, and gives no
+  dollar ranking.
+context:
+  scaffold_script: scaffold.sh

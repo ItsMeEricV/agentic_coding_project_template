@@ -1,6 +1,6 @@
 ---
 name: performance-audit
-description: Use when asked to find where an app is slow or where its money goes, and what to change first, from real telemetry — a performance audit, a speed or latency review, slow pages or endpoints, slow database queries, start-up or job time, cloud or vendor cost, or LLM token spend ("why is this slow", "cut our token bill", "what should we optimize", "audit our infra cost", "top 3 speedups"). It picks its tools from the project's AGENTS.md observability sources, builds a compact data pack, asks a second model for recommendations, checks every answer against the data and the code, and reports the top 3 per area with evidence, saving, and effort. Not for fixing one known bug, writing instrumentation, or a code review of a diff.
+description: Use when asked to find where an app is slow or where its money goes, and what to change first, from real telemetry and bills — a performance audit, a speed or latency review, slow pages or endpoints, slow database queries, start-up or job time, cloud or vendor cost, or LLM token spend ("why is this slow", "cut our token bill", "what should we optimize", "audit our infra cost", "top 3 speedups"). Not for fixing one known bug, writing instrumentation, profiling one page in a browser, or a code review of a diff.
 ---
 
 # Performance Audit
@@ -18,6 +18,8 @@ An audit is only as good as its evidence. This skill turns "make it faster and c
 ## 1. Pick the tools from the project
 
 Read the **What to Watch → Observability sources** line in the project's `AGENTS.md`; when the project declares none, the user-level default in `~/.claude/CLAUDE.md` applies. It names the tools you may use (Honeycomb, Sentry, Axiom, Datadog, a model-call ledger, an app's own MCP or admin API) and the environments and datasets they hold. Use only declared sources, and check each one answers before you rely on it. When a source the audit needs is not declared, say so in the report rather than guessing a dashboard.
+
+Bills are the exception, because projects rarely declare them and a cost audit starts there. When the user asked about cost and no bill is declared, ask them once for the last full month's invoice, by product, or for read access to billing. What they give you counts as declared. Do not rank or estimate dollars without it; if they have none, report infrastructure cost as a gap.
 
 Then read the project's own data rules: which environments you may read, whether production databases or transcripts are off limits, which commands cost money. A performance audit is read-only. Never connect to a production database, read user content, or run a paid job unless the project says you may.
 
@@ -44,15 +46,17 @@ One Markdown file, under about 40k tokens, at a scratch path. Tables only, no ra
 
 ## 4. Ask a second model
 
-Use the `agent-code-reviewer` skill's script with the data pack and the project's design doc for the area (an architecture or tracing RFC) as `--file`s. The default for an audit is `--model gemini-neon-agy` (free quota, a different model family). Read the script's `--help` fresh; do not rely on a summary of its flags.
+Use the `agent-code-reviewer` skill's script with the data pack and the project's design doc for the area (an architecture or tracing RFC) as `--file`s. Omit `--model`: the roster's default is the project's choice. Read the script's `--help` fresh; do not rely on a summary of its flags.
 
 ```bash
-uv run cli/agent_code_reviewer.py --model gemini-neon-agy --session <new uuid> \
+uv run cli/agent_code_reviewer.py --session <new uuid> \
   --file <data pack> --file <design doc> \
   "From this data, recommend the top 3 changes for <area 1> and the top 3 for <area 2>. Each names the evidence row it rests on (table id and row), an estimated saving in the table's units, and the effort (S/M/L)."
 ```
 
-Without `--session`, the question joins any other unscoped one asked of that model in the last 30 minutes. Relay the token count the script prints on stderr (`--> gemini-neon-agy: tokens …`) in the report. The second model sees only the pack and the attached doc, so its answers are hypotheses.
+Without `--session`, the question joins any other unscoped one asked of that model in the last 30 minutes. Relay the token count the script prints on stderr (`--> <model>: tokens …`) in the report. The second model sees only the pack and the attached doc, so its answers are hypotheses.
+
+If the script is missing, or stops for want of a key or a sign-in, finish without a second model: do not work through the rest of the roster or set up credentials. Rank from your own reading of the data, and say in the report that no second model was asked and why.
 
 ## 5. Check every answer
 
@@ -67,7 +71,7 @@ Then add any top item it missed. Your own reading of the data counts as much as 
 
 ## 6. Report
 
-Result first, under about 800 words, saved at a scratch path and sent to whoever asked:
+Result first, under about 800 words, saved at a scratch path and sent to whoever asked. The message you send gives the evidence, saving, and effort of every item itself; do not leave the evidence in the saved file.
 
 ```markdown
 # Performance audit: <project>, <sample>
@@ -78,7 +82,7 @@ Result first, under about 800 words, saved at a scratch path and sent to whoever
 ## Tokens: top 3
 ...
 ## Second model's points I disagreed with
-- <claim> — <why, with the row, query, or file:line>
+- <claim> — <why, with the row, query, or file:line> (or: none asked, and why)
 ## Gaps
 - <what the data could not show, and the instrumentation that would>
 ```
@@ -87,4 +91,4 @@ Estimate savings in the unit the user feels: seconds per session, dollars per mo
 
 ## Worked example
 
-`references/worked-example.md` is a full run on a multi-service agent platform (Honeycomb traces, a model-call ledger read through the app's MCP, Gemini Neon as the second model): the queries, the data pack's shape, what Gemini got right and wrong, and the final report.
+`references/worked-example.md` is a full run on a multi-service agent platform (Honeycomb traces and a model-call ledger read through the app's MCP): the queries, the data pack's shape, what the second model got right and wrong, and the final report.
