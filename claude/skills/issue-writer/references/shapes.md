@@ -8,14 +8,14 @@
 - **Tracking issue** (a parent that lists child issues): keep it a checklist of the child issues, with none of the other sections.
 - **Criterion that doesn't apply:** keep the item and write `<Criterion>: n/a, <reason>`. The format is the same in every project, so a reviewer can tell at a glance that the criterion was weighed and set aside.
 
-## Worked example (werkshop #478, rewritten from 339 words)
+## Worked example (widgetshop #412, rewritten from 339 words)
 
 ```markdown
-Repository access: one name, and list the repos werkshop can see
+Repository access: one name, and list the repos widgetshop can see
 
 **Problem.** Connecting GitHub has four names across the UI, docs, and GitHub ("Connect GitHub",
-"install the App", …), and a connected account never shows which repositories werkshop can see.
-Users can't tell whether they've done the step, which blocks the fitness_tracker pilot.
+"install the App", …), and a connected account never shows which repositories widgetshop can see.
+Users can't tell whether they've done the step, which blocks the habit_tracker pilot.
 
 **Proposal.**
 
@@ -28,14 +28,14 @@ Users can't tell whether they've done the step, which blocks the fitness_tracker
 
 - [ ] Workshops page and tenant settings list the account's repositories, counts, and change link.
 - [ ] Tests cover not connected, pending org approval, connected (including zero repos), suspended.
-- [ ] `rg -i "install (the|werkshop|our) (github )?app" apps/web docs` finds only the explainer and the glossary alias.
-- [ ] Spans: the `installation_repositories` refresh is traced per RFC 0022.
-- [ ] Agent validation: local stack, `https://local.werkshop.dev` — connect a test account, change its
+- [ ] `rg -i "install (the|widgetshop|our) (github )?app" apps/web docs` finds only the explainer and the glossary alias.
+- [ ] Spans: the `installation_repositories` refresh is traced per RFC 0031.
+- [ ] Agent validation: local stack, `https://local.widgetshop.dev` — connect a test account, change its
       repositories on GitHub, and see the panel update.
 
 **Out of scope.**
 
 - A per-lane App display name through a new env var (ask the user first).
 
-Links: blocks #469
+Links: blocks #420
 ```
