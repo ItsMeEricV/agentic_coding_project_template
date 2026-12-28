@@ -27,7 +27,7 @@ Back-port abstracted lessons from a working project into the master template at 
 | `CLAUDE.md` / `GEMINI.md`                           | `CLAUDE.md` / `GEMINI.md` | Hand-curated stable rules. Sync only structural / pedagogical changes.    |
 | Auto-memory dir `~/.claude/projects/<slug>/memory/` | `MEMORY.md`               | Distill recurring **patterns** as index entries. Never dump raw feedback. |
 
-`<slug>` is Claude Code's encoding of the project path (e.g. `-Users-eric-code-fitness-tracker`).
+`<slug>` is Claude Code's encoding of the project path (e.g. `-Users-example-code-habit-tracker`).
 
 ## MEMORY.md philosophy (read before touching it)
 
@@ -70,7 +70,7 @@ Run every candidate change through these four steps before writing:
 ### Worked transformations
 
 ```text
-PROJECT:  "ngrok at tresa-unguessed-lawyerly.ngrok-free.dev tunnels port 3001"
+PROJECT:  "ngrok at quiet-otter-example.ngrok-free.dev tunnels port 3001"
 TEMPLATE: DROP — project-specific endpoint, not a pattern.
 
 PROJECT:  "cd web && npx prettier --write"
@@ -140,7 +140,7 @@ If a planned change blows the ceiling, prefer in order: (a) merge with adjacent 
 Before declaring the sync done:
 
 1. **Per-file Before/After diff** with section-by-section abstraction logic ("converted Prisma-specific rule to ORM-generic rule because the failure mode is the same in Drizzle/Flyway/Liquibase").
-2. **Leak check** — `rg -i "fitness|prisma|tresa|ngrok|dotenvx|mediaconvert|instructor|workout|hls|s3|cloudfront" ~/code/agentic_coding_project_template/*.md`. Any hit must be justified inline (e.g. "Prisma" appears as a parenthetical example) or removed.
+2. **Leak check** — `rg -i "fitness|prisma|ngrok|dotenvx|mediaconvert|instructor|workout|hls|s3|cloudfront" ~/code/agentic_coding_project_template/*.md`. Any hit must be justified inline (e.g. "Prisma" appears as a parenthetical example) or removed.
 3. **Line-count check** — `wc -l ~/code/agentic_coding_project_template/*.md` against the budgets above.
 4. **Pedagogy check** — every new section in `AGENTS.md` / `ARCHITECTURE.md` / `SPEC.md` has Good/Bad/Why blocks or is rejected.
 5. **User confirmation** before any commit.

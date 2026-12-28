@@ -12,10 +12,10 @@ blocks edits that resolve to a different git worktree than the session's cwd.
 
 `Bash` is not matched, so file-mutating shell commands sail straight through the
 boundary. Observed failure (a worktree agent at
-`/Users/eric/code/fitness_tracker/.claude/worktrees/smoke-test/`):
+`/Users/example/code/habit_tracker/.claude/worktrees/smoke-test/`):
 
 ```
-cd /Users/eric/code/fitness_tracker && npx prettier --write web/src/lib/rich-text.ts …
+cd /Users/example/code/habit_tracker && npx prettier --write web/src/lib/rich-text.ts …
 ```
 
 The agent `cd`'d to the **main** repo root, then used `web/…` relative paths, so
@@ -28,7 +28,7 @@ Two contributing causes:
 1. **Mechanical gap** — no `Bash` guard. This spec fixes it.
 2. **Ambiguous memory note** — a note reading "run prettier from project root" was
    interpreted as the *main* repo root rather than the worktree root. That note
-   lives in the fitness_tracker project's memory, not this template; tighten it
+   lives in the habit_tracker project's memory, not this template; tighten it
    there separately. Out of scope here.
 
 ## Chosen approach: cd-escape guard (hard-block)
@@ -124,5 +124,5 @@ non-zero if any assertion fails.
 ## Out of scope
 
 - Catching bare-absolute-path mutations without a `cd` (accepted limitation).
-- Tightening the fitness_tracker memory note (different repo).
+- Tightening the habit_tracker memory note (different repo).
 - Any change to `knowledge-reconcile.sh`.

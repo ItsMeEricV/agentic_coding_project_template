@@ -486,7 +486,7 @@ class DiffBudgetTests(unittest.TestCase):
         )
 
     def test_estimate_covers_a_measured_prompt(self):
-        """werkshop PR #85: 1,557,816 chars of annotated diff drew a 479,897-token
+        """widgetshop PR #41: 1,557,816 chars of annotated diff drew a 479,897-token
         prompt (diff plus system prompt and description). The diff estimate alone
         must not undercount it."""
         self.assertGreaterEqual(int(1_557_816 / CHARS_PER_TOKEN), 479_897)
@@ -837,7 +837,7 @@ class InputPlanTests(unittest.TestCase):
 
     def test_markdown_a_program_reads_is_sent(self):
         code_input = [
-            ".werkshop/workshops/werkshop/prompts/plan.md",
+            ".widgetshop/workshops/widgetshop/prompts/plan.md",
             "agents/review.prompt.md",
             "packages/wrapper/src/task-file/__snapshots__/coding.task.md",
         ]
@@ -920,7 +920,7 @@ class InputPlanTests(unittest.TestCase):
 class FocusFileTests(unittest.TestCase):
     def test_path_is_scoped_by_repo(self):
         self.assertEqual(
-            focus_file_path("68", "acme_werkshop"), Path("/tmp/agent_reviewer_acme_werkshop_pr68_focus.json")
+            focus_file_path("68", "acme_widgetshop"), Path("/tmp/agent_reviewer_acme_widgetshop_pr68_focus.json")
         )
         self.assertEqual(focus_file_path("68", ""), Path("/tmp/agent_reviewer_pr68_focus.json"))
 

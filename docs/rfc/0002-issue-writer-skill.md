@@ -2,7 +2,7 @@
 
 Status: proposal, awaiting the user's approval. Nothing is built yet.
 
-Issues in werkshop and fitness_tracker share no shape. Headings vary (`Problem.`, `Summary 📝`, `What we want`, `Done when`), acceptance criteria are sometimes missing (werkshop #438, fitness_tracker #632, #610), and bodies run long: werkshop #478, #479, #473 are 340–490 words; fitness_tracker #623 and #622 are 710–920. Neither repo asks whether a change needs telemetry or a pre-merge check in the running app.
+Issues in widgetshop and habit_tracker share no shape. Headings vary (`Problem.`, `Summary 📝`, `What we want`, `Done when`), acceptance criteria are sometimes missing (widgetshop #421, habit_tracker #540, #520), and bodies run long: widgetshop #412, #413, #414 are 340–490 words; habit_tracker #531 and #530 are 710–920. Neither repo asks whether a change needs telemetry or a pre-merge check in the running app.
 
 ## Decisions
 
@@ -39,8 +39,8 @@ Links: blocked by #n · RFC · parent. One line, optional.
 
 - **Body cap: 250 words** without code spans. Each section has its own cap, shown above.
 - **Bugs:** Problem may add ≤ 5 lines of steps to reproduce, quoting the user's report if there is one.
-- **Design issues** (like #438): the acceptance criteria are the decisions an RFC has to make, plus "RFC merged".
-- **Tracking issues** (like #469): exempt. They stay a checklist of child issues.
+- **Design issues** (like #421): the acceptance criteria are the decisions an RFC has to make, plus "RFC merged".
+- **Tracking issues** (like #420): exempt. They stay a checklist of child issues.
 
 ## The criterion every issue gets: agent validation before merge
 
@@ -48,28 +48,28 @@ Before merge, the agent exercises the change where it really runs: a browser on 
 
 ## Project sections (worked examples)
 
-werkshop `AGENTS.md`:
+widgetshop `AGENTS.md`:
 
 ```markdown
 ## Issues
 
-- **Tracker:** github `ItsMeEricV/werkshop`.
+- **Tracker:** github `example/widgetshop`.
 - **Agent validation:** on the local stack (`pnpm bootstrap:dev`), drive the change through web
-  in a browser (`chrome-werkshop` MCP) or start a real session; a lane change is checked on preview.
+  in a browser (`chrome-widgetshop` MCP) or start a real session; a lane change is checked on preview.
 - **Spans:** a new step, workflow path, external call, or edge says which spans and attributes it
-  adds from RFC 0022's vocabulary (§3), through the telemetry door, or `Spans: n/a, <reason>`.
+  adds from RFC 0031's vocabulary (§3), through the telemetry door, or `Spans: n/a, <reason>`.
 ```
 
-fitness_tracker `AGENTS.md`:
+habit_tracker `AGENTS.md`:
 
 ```markdown
 ## Issues
 
-- **Tracker:** github `ItsMeEricV/fitness_tracker`.
-- **Agent validation:** in a browser on `movata.local:$WEB_PORT` with the dev login
-  (see "Dev browser login"), via `cmux:browser`; subdomain changes also on `<slug>.movata.local`.
+- **Tracker:** github `example/habit_tracker`.
+- **Agent validation:** in a browser on `example.local:$WEB_PORT` with the dev login
+  (see "Dev browser login"), via `cmux:browser`; subdomain changes also on `<slug>.example.local`.
 - **Axiom logging:** a new server path or failure mode logs through `@/lib/logger` with
-  fields queryable in `palaestra-logs` (units in latency names), or `Axiom logging: n/a, <reason>`.
+  fields queryable in `sample-logs` (units in latency names), or `Axiom logging: n/a, <reason>`.
 ```
 
 ## Trackers: one body, a different create step
@@ -82,18 +82,18 @@ fitness_tracker `AGENTS.md`:
 
 The tracker comes from the project's `## Issues` section. With no section, the skill uses the git remote's GitHub repo.
 
-## Before and after: werkshop #478
+## Before and after: widgetshop #412
 
-Before: [#478](https://github.com/ItsMeEricV/werkshop/issues/478), 339 words. A problem section with three sub-bullets, three numbered proposals, and four criteria. It has no telemetry item and no check in the running app.
+Before: [#412](https://github.com/example/widgetshop/issues/412), 339 words. A problem section with three sub-bullets, three numbered proposals, and four criteria. It has no telemetry item and no check in the running app.
 
 After, 216 words:
 
 ```markdown
-Repository access: one name, and list the repos werkshop can see
+Repository access: one name, and list the repos widgetshop can see
 
 **Problem.** Connecting GitHub has four names across the UI, docs, and GitHub ("Connect GitHub",
-"install the App", …), and a connected account never shows which repositories werkshop can see.
-Users can't tell whether they've done the step, which blocks the fitness_tracker pilot.
+"install the App", …), and a connected account never shows which repositories widgetshop can see.
+Users can't tell whether they've done the step, which blocks the habit_tracker pilot.
 
 **Proposal.**
 
@@ -106,14 +106,14 @@ Users can't tell whether they've done the step, which blocks the fitness_tracker
 
 - [ ] Workshops page and tenant settings list the account's repositories, counts, and change link.
 - [ ] Tests cover not connected, pending org approval, connected (including zero repos), suspended.
-- [ ] `rg -i "install (the|werkshop|our) (github )?app" apps/web docs` finds only the explainer and the glossary alias.
-- [ ] Spans: the `installation_repositories` refresh is traced per RFC 0022, or the PR says why not.
+- [ ] `rg -i "install (the|widgetshop|our) (github )?app" apps/web docs` finds only the explainer and the glossary alias.
+- [ ] Spans: the `installation_repositories` refresh is traced per RFC 0031, or the PR says why not.
 - [ ] Agent validation: on the local stack, connect a test account in the browser, change its
       repositories on GitHub, and see the panel update.
 
 **Out of scope.** A per-lane App display name through a new env var (ask the user first).
 
-Links: blocks #469
+Links: blocks #420
 ```
 
 ## Self-check (the skill runs this on its own draft before showing it)
