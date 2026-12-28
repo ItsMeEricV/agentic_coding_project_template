@@ -17,7 +17,7 @@ An audit is only as good as its evidence. This skill turns "make it faster and c
 
 ## 1. Pick the tools from the project
 
-Read the project's `AGENTS.md` (and the user-level `~/.claude/CLAUDE.md`) for the **What to Watch → Observability sources** line. It names the tools you may use (Honeycomb, Sentry, Axiom, Datadog, a model-call ledger, an app's own MCP or admin API) and the environments and datasets they hold. Use only declared sources, and check each one answers before you rely on it. When a source the audit needs is not declared, say so in the report rather than guessing a dashboard.
+Read the **What to Watch → Observability sources** line in the project's `AGENTS.md`; when the project declares none, the user-level default in `~/.claude/CLAUDE.md` applies. It names the tools you may use (Honeycomb, Sentry, Axiom, Datadog, a model-call ledger, an app's own MCP or admin API) and the environments and datasets they hold. Use only declared sources, and check each one answers before you rely on it. When a source the audit needs is not declared, say so in the report rather than guessing a dashboard.
 
 Then read the project's own data rules: which environments you may read, whether production databases or transcripts are off limits, which commands cost money. A performance audit is read-only. Never connect to a production database, read user content, or run a paid job unless the project says you may.
 
@@ -47,12 +47,12 @@ One Markdown file, under about 40k tokens, at a scratch path. Tables only, no ra
 Use the `agent-code-reviewer` skill's script with the data pack and the project's design doc for the area (an architecture or tracing RFC) as `--file`s. The default for an audit is `--model gemini-neon-agy` (free quota, a different model family). Read the script's `--help` fresh; do not rely on a summary of its flags.
 
 ```bash
-uv run cli/agent_code_reviewer.py --model gemini-neon-agy \
+uv run cli/agent_code_reviewer.py --model gemini-neon-agy --session <new uuid> \
   --file <data pack> --file <design doc> \
   "From this data, recommend the top 3 changes for <area 1> and the top 3 for <area 2>. Each names the evidence row it rests on (table id and row), an estimated saving in the table's units, and the effort (S/M/L)."
 ```
 
-Relay the script's `usage:` line in the report. The second model sees only the pack, so its answers are hypotheses.
+Without `--session`, the question joins any other unscoped one asked of that model in the last 30 minutes. Relay the token count the script prints on stderr (`--> gemini-neon-agy: tokens …`) in the report. The second model sees only the pack and the attached doc, so its answers are hypotheses.
 
 ## 5. Check every answer
 
