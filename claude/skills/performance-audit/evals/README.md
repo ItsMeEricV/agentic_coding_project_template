@@ -13,7 +13,7 @@ Four cases for `claude plugin eval`. Each builds the sample project in `sample/`
 
 ```bash
 claude plugin eval claude/skills/performance-audit --scaffold --allow-tools Write Edit Bash \
-  --no-publish --runs 1 --ablation none
+  --no-publish --max-cost-usd 10 --runs 1 --ablation none
 ```
 
-`--scaffold` builds the sample project, and `Bash` runs in Claude Code's sandbox. Drop the last two flags for three runs per case, with and without the skill. Add `--case <name>` for one case.
+`--scaffold` builds the sample project, and `Bash` runs in Claude Code's sandbox. Nothing new starts once `--max-cost-usd` is spent. Drop the last two flags for three runs per case, with and without the skill. Add `--case <name>` for one case.
