@@ -46,15 +46,17 @@ One Markdown file, under about 40k tokens, at a scratch path. Tables only, no ra
 
 ## 4. Ask a second model
 
-Use the `agent-code-reviewer` skill's script with the data pack and the project's design doc for the area (an architecture or tracing RFC) as `--file`s. The default for an audit is `--model gemini-neon-agy` (free quota, a different model family). Read the script's `--help` fresh; do not rely on a summary of its flags.
+Use the `agent-code-reviewer` skill's script with the data pack and the project's design doc for the area (an architecture or tracing RFC) as `--file`s. Omit `--model`: the roster's default is the project's choice. Read the script's `--help` fresh; do not rely on a summary of its flags.
 
 ```bash
-uv run cli/agent_code_reviewer.py --model gemini-neon-agy --session <new uuid> \
+uv run cli/agent_code_reviewer.py --session <new uuid> \
   --file <data pack> --file <design doc> \
   "From this data, recommend the top 3 changes for <area 1> and the top 3 for <area 2>. Each names the evidence row it rests on (table id and row), an estimated saving in the table's units, and the effort (S/M/L)."
 ```
 
-Without `--session`, the question joins any other unscoped one asked of that model in the last 30 minutes. Relay the token count the script prints on stderr (`--> gemini-neon-agy: tokens …`) in the report. The second model sees only the pack and the attached doc, so its answers are hypotheses.
+Without `--session`, the question joins any other unscoped one asked of that model in the last 30 minutes. Relay the token count the script prints on stderr (`--> <model>: tokens …`) in the report. The second model sees only the pack and the attached doc, so its answers are hypotheses.
+
+If the script is missing, or stops for want of a key or a sign-in, finish without a second model: do not work through the rest of the roster or set up credentials. Rank from your own reading of the data, and say in the report that no second model was asked and why.
 
 ## 5. Check every answer
 
@@ -80,7 +82,7 @@ Result first, under about 800 words, saved at a scratch path and sent to whoever
 ## Tokens: top 3
 ...
 ## Second model's points I disagreed with
-- <claim> — <why, with the row, query, or file:line>
+- <claim> — <why, with the row, query, or file:line> (or: none asked, and why)
 ## Gaps
 - <what the data could not show, and the instrumentation that would>
 ```
