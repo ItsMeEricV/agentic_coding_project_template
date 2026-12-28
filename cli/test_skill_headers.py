@@ -1,7 +1,7 @@
-"""Every skill's header must be readable, or the skill never loads.
+"""Every skill's header must be readable, or pi leaves the skill out.
 
-pi drops a skill whose `SKILL.md` header is not valid YAML or has no description,
-and only logs a warning. Skipped where the skills are absent (forks copy `cli/` alone).
+pi only warns when a `SKILL.md` header is not valid YAML or has no description.
+Skipped where the skills are absent (forks copy `cli/` alone).
 
 Run with: uv run --with pyyaml python -m unittest cli.test_skill_headers -v
 """
@@ -13,10 +13,11 @@ import subprocess
 import unittest
 from pathlib import Path
 
-import yaml
-
 REPO = Path(__file__).resolve().parent.parent
-SKILLS = REPO / "claude" / "skills"
+if not (REPO / "claude" / "skills").is_dir():
+    raise unittest.SkipTest("skills not in checkout")
+
+import yaml  # after the skip, so a fork without the skills does not need PyYAML
 
 HEADER = re.compile(r"\A---\n(.*?)\n---(?:\n|\Z)", re.S)
 TOP_LEVEL_FIELD = re.compile(r"^([\w-]+):", re.M)
@@ -75,7 +76,6 @@ class HeaderProblemTest(unittest.TestCase):
                 self.assertEqual(header_problem(text), problem)
 
 
-@unittest.skipUnless(SKILLS.is_dir(), "skills not in checkout")
 class TrackedSkillsTest(unittest.TestCase):
     def test_every_tracked_skill_has_a_readable_header(self) -> None:
         skills = tracked_skills()
