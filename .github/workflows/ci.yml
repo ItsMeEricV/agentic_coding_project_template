@@ -49,8 +49,8 @@ jobs:
 
   python-tests:
     # Runs in the template repo AND forks — the cli/ Python helpers ship with
-    # the template and have stdlib-only unit tests, so there's no install
-    # step and no per-fork dependency on web/.
+    # the template, and their tests need only PyYAML, so there's no per-fork
+    # dependency on web/.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +58,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Install PyYAML
+        run: python -m pip install pyyaml==6.0.3
 
       - name: Run unittest suite
         run: python -m unittest discover -s cli -p 'test_*.py' -v
