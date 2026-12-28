@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: large-pr-focus-areas
+expected_outcome: |
+  One whole-diff dry run. It reports two focus areas, so the slice guidance is read, and each area is accepted
+  or declined with a reason. A slice has a justification line and spans the layers its invariant needs.
+context:
+  scaffold_script: scaffold.sh

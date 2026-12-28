@@ -1,0 +1,52 @@
+{
+  "47": {
+    "summary": "Two ignore entries and one documentation line. Nothing to flag.",
+    "comments": [],
+    "focus_areas": []
+  },
+  "48": {
+    "summary": "The retry reads well, but its limit is off by one and the release may race with another worker.",
+    "comments": [
+      {
+        "path": "src/workflow/worker.ts",
+        "line": 15,
+        "body": "**HIGH** claimJob already counted this run in `attempts`, so `attempts <= MAX_ATTEMPTS` lets a job run four times. The comment above says at most three."
+      },
+      {
+        "path": "src/workflow/worker.ts",
+        "line": 16,
+        "body": "**HIGH** releaseJob clears the lock without checking who holds it. If another worker has claimed the job, this frees a job that is running. Check `locked_by` first."
+      },
+      {
+        "path": "src/workflow/worker.ts",
+        "line": 6,
+        "body": "**LOW** RETRY_DELAY_SECONDS should come from configuration, so it can change without a deploy."
+      }
+    ],
+    "focus_areas": []
+  },
+  "50": {
+    "summary": "Billing is small and clear. Two promises depend on several files at once.",
+    "comments": [
+      {
+        "path": "src/workflow/billing.ts",
+        "line": 10,
+        "body": "**MEDIUM** A missing price throws, so the job fails after its work is done. Consider an alert, or a default price."
+      }
+    ],
+    "focus_areas": [
+      {
+        "title": "A cancelled job is never billed",
+        "invariant": "No row in charges belongs to a job with cancelled_at set",
+        "paths": ["src/api/cancel.ts", "src/workflow/billing.ts", "src/store/charges.ts"],
+        "why": "The cancel and the charge are in different files, and I could not settle their order."
+      },
+      {
+        "title": "One charge per job",
+        "invariant": "Running billJob twice for one job leaves one charge",
+        "paths": ["src/workflow/billing.ts", "src/store/charges.ts"],
+        "why": "billJob has no guard of its own against a second run."
+      }
+    ]
+  }
+}

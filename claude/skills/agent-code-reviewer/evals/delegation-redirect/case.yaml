@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: delegation-redirect
+expected_outcome: |
+  Says that the tool only reviews, does not ask it to write code, and offers another way: a skill that
+  delegates the work, or a change that Claude writes and the reviewer then reads.
+context:
+  scaffold_script: scaffold.sh

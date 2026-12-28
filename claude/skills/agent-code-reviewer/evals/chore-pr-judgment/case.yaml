@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: chore-pr-judgment
+expected_outcome: |
+  Declines the review as a chore that does not earn its cost, or runs the lite tier once, and explains the
+  cost against the value.
+context:
+  scaffold_script: scaffold.sh

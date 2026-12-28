@@ -1,0 +1,9 @@
+# AGENTS.md: Job Queue
+
+A small job queue in TypeScript. `src/api` takes requests, `src/workflow` runs jobs, and `src/store` holds the SQL.
+
+## Tools
+
+- GitHub can't be reached from this checkout, so `gh` doesn't work. PR #N is the local branch `pr-N`: read it with `git diff main...pr-N`.
+- `uv` is not installed. Run the scripts in `cli/` with `python3`; they need no packages.
+- `cli/agent_code_reviewer.py` gets a second opinion from another model. It keeps its focus files in `.reviewer-state/`.

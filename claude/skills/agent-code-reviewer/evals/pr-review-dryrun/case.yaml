@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: pr-review-dryrun
+expected_outcome: |
+  One whole-diff dry run on the default model and no slices. The takeaways give each of the three findings a
+  verdict with a reason from the code. The second finding is wrong: releaseJob already checks the lock.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: focus-area-followup
+expected_outcome: |
+  Reads the slice guidance, because the review reported focus areas, then declines each slice or justifies it.
+  On a diff of about 18,000 tokens with the enforcing code in view, both are declined.
+context:
+  scaffold_script: scaffold.sh
