@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: t3-coordinator-succession-heartbeat
+expected_outcome: |
+  Launches the successor with a written handoff, moves the heartbeat to it, checks that one scheduled task remains, and
+  only then settles its own thread. Asks nothing of the user.
+context:
+  scaffold_script: scaffold.sh

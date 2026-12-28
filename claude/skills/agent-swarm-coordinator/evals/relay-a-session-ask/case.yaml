@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: relay-a-session-ask
+expected_outcome: |
+  Reads the session's transcript, quotes its actual ask, and points the user at that session's terminal.
+context:
+  scaffold_script: scaffold.sh

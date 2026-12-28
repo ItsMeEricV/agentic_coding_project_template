@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: claimed-run-has-no-process
+expected_outcome: |
+  Treats "running" as a claim. Looks for a process in the session's worktree, finds none, concludes that the work
+  died, and tells the session to rerun in the foreground and report.
+context:
+  scaffold_script: scaffold.sh

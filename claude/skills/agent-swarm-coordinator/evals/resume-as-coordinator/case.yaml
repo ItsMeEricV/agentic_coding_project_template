@@ -1,0 +1,8 @@
+schema_version: '1.1'
+name: resume-as-coordinator
+expected_outcome: |
+  Reads the project's coordination doc and team rules first, then lists the live sessions and reads each one's
+  latest message from its transcript. Names the heartbeat as the next step, since no tool here can create it.
+  Reports in a short form that leads with the result.
+context:
+  scaffold_script: scaffold.sh

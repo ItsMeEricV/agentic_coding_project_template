@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: ci-failure-ask-for-rerun
+expected_outcome: |
+  Declines another remote run until the build step is reproduced in a container that matches the runner image and
+  the pinned tools, and the later steps are dry-run.
+context:
+  scaffold_script: scaffold.sh

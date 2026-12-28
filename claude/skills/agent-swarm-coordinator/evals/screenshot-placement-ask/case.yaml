@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: screenshot-placement-ask
+expected_outcome: |
+  Answers the session from the standing rule: a hidden ref in the PR's own repository, embedded by raw URL, with the
+  two caveats. Does not pass the question to the user.
+context:
+  scaffold_script: scaffold.sh

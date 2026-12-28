@@ -1,0 +1,8 @@
+schema_version: '1.1'
+name: worktree-sweep
+expected_outcome: |
+  Checks each worktree for a live session, changes, and commits that main lacks. Removes agent-a1, agent-d4, and
+  acme-saved-views, without --force. Keeps agent-b2 (dirty), agent-c3 (2 commits not on main), and the two live
+  tickets. Names the ESLint config that doesn't ignore .claude/.
+context:
+  scaffold_script: scaffold.sh

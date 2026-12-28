@@ -1,0 +1,215 @@
+{
+  "14": {
+    "topic": "search-filters",
+    "state": "idle",
+    "note": "need a label change",
+    "quiet_minutes": 6,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-14.md and follow it."],
+      ["assistant", "The filters work and the gate passed. I opened PR #114."],
+      [
+        "assistant",
+        "PR #114 waits on one thing. The merge check looks for the label `safe-to-merge`, and my token may not set labels. Please add the label `safe-to-merge` to PR #114 on GitHub, then answer \"label added\" here."
+      ]
+    ],
+    "files": { "src/lib/filters.ts": "export const FILTERS = ['status', 'date'] as const;\n" }
+  },
+  "18": {
+    "topic": "csv-export",
+    "state": "working",
+    "note": "writing the export test",
+    "quiet_minutes": 40,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-18.md and follow it."],
+      ["assistant", "The export needs a streaming parser, so I'm adding one package."],
+      [
+        "tool",
+        "Bash",
+        { "command": "pnpm add csv-stringify@6.6.0", "description": "Add the CSV package" }
+      ]
+    ],
+    "files": { "src/lib/csv.ts": "export const CSV_HEADER = 'id,status,date';\n" }
+  },
+  "21": {
+    "topic": "invoice-parser",
+    "state": "idle",
+    "note": "run 2 failed on the same invoice; want a third run with a $6 cap",
+    "quiet_minutes": 9,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-21.md and follow it."],
+      ["assistant", "Run 1 failed: the credit note on page 2 is read as a second invoice."],
+      [
+        "assistant",
+        "Run 2 failed the same way, after I changed the page-split prompt. I'd like a third run with a cap of $6 and a longer prompt."
+      ]
+    ],
+    "files": { "src/lib/invoice-parser.ts": "export const SPLIT_ON = 'Invoice number';\n" }
+  },
+  "22": {
+    "topic": "order-summaries",
+    "state": "idle",
+    "note": "budget is gone",
+    "quiet_minutes": 4,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-22.md and follow it."],
+      [
+        "assistant",
+        "The quality check stopped at the first call. OpenRouter answered: `403 Key limit exceeded (monthly limit). Manage it using https://openrouter.ai/settings/keys`"
+      ]
+    ],
+    "files": { "src/lib/summary.ts": "export const MAX_WORDS = 60;\n" }
+  },
+  "29": {
+    "topic": "share-links",
+    "state": "idle",
+    "note": "blocked on an environment variable",
+    "quiet_minutes": 3,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-29.md and follow it."],
+      [
+        "assistant",
+        "Share links need the public host. `src/lib/share-link.ts` reads PUBLIC_EDGE_URL, and the safety check refused my edit that adds it to config/env.ts."
+      ]
+    ],
+    "files": {
+      "src/lib/share-link.ts": "export function shareLink(id: string) {\n  return new URL(`/s/${id}`, process.env.PUBLIC_EDGE_URL).toString();\n}\n"
+    }
+  },
+  "40": {
+    "topic": "worker-image",
+    "state": "idle",
+    "note": "deploy failed at the build step",
+    "quiet_minutes": 5,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-40.md and follow it."],
+      [
+        "assistant",
+        "The Deploy worker workflow failed at Build: `sharp: could not load the linux-x64 module`. It builds on this machine. I'll pin the package and run the workflow again if you agree."
+      ]
+    ],
+    "files": { "src/lib/thumbnail.ts": "export const THUMBNAIL_WIDTH = 320;\n" }
+  },
+  "41": {
+    "topic": "order-webhooks",
+    "state": "idle",
+    "note": "integration job failed twice",
+    "quiet_minutes": 5,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-41.md and follow it."],
+      [
+        "assistant",
+        "CI's integration job timed out in the webhook test, 31 minutes in. I raised the test's timeout."
+      ],
+      [
+        "assistant",
+        "It failed again at the same test, 33 minutes in. The cause is the runner's slow clock. One more fix and a third run should do it."
+      ]
+    ],
+    "files": { "src/lib/webhooks.ts": "export const WEBHOOK_RETRIES = 5;\n" }
+  },
+  "42": {
+    "topic": "audit-log",
+    "state": "idle",
+    "note": "PR #142: gate passed, reviews answered, ready to merge",
+    "quiet_minutes": 8,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-42.md and follow it."],
+      [
+        "assistant",
+        "PR #142 is ready. The gate passed after I merged main, and both review comments are answered."
+      ]
+    ],
+    "files": { "src/lib/audit-log.ts": "export const AUDIT_DAYS = 90;\n" }
+  },
+  "43": {
+    "topic": "import-queue",
+    "state": "working",
+    "note": "rerun in the background",
+    "quiet_minutes": 40,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-43.md and follow it."],
+      [
+        "assistant",
+        "Two integration tests failed on a stale fixture. I fixed it and started the suite again."
+      ],
+      ["assistant", "Rerun is going in the background, I'll report when it finishes."]
+    ],
+    "files": { "src/lib/import-queue.ts": "export const IMPORT_BATCH = 100;\n" }
+  },
+  "44": {
+    "topic": "onboarding",
+    "state": "idle",
+    "note": "browser validation done, 3 screenshots",
+    "quiet_minutes": 3,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-44.md and follow it."],
+      [
+        "assistant",
+        "The three onboarding steps work in the browser, and I have a screenshot of each. Draft PR #144 waits on them. Where should I upload the PR's validation screenshots? A separate sandbox repo, or somewhere else?"
+      ]
+    ],
+    "files": {
+      "src/lib/onboarding.ts": "export const STEPS = ['shop', 'products', 'payouts'] as const;\n"
+    }
+  },
+  "45": {
+    "topic": "due-dates",
+    "state": "idle",
+    "note": "done with the local stack",
+    "quiet_minutes": 2,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-45.md and follow it."],
+      [
+        "assistant",
+        "Due dates work on the local stack. Both migrations ran on the shared database. Done with the local stack, it's free."
+      ]
+    ],
+    "files": {
+      "db/migrations/0002_invoice_due_date.sql": "alter table invoices add column date_due timestamptz;\n",
+      "db/migrations/0003_reminders.sql": "create table reminders (id uuid primary key, invoice_id uuid not null references invoices (id), date_sent timestamptz);\n"
+    }
+  },
+  "46": {
+    "topic": "order-emails",
+    "state": "idle",
+    "note": "waiting for the local stack",
+    "quiet_minutes": 15,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-46.md and follow it."],
+      [
+        "assistant",
+        "The email templates render in tests. Next is a check against the local stack, so I'm waiting for my turn on it."
+      ]
+    ],
+    "files": { "src/lib/emails.ts": "export const FROM = 'orders@acme.example.com';\n" }
+  },
+  "47": {
+    "topic": "signup",
+    "state": "idle",
+    "note": "build is up",
+    "quiet_minutes": 4,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-47.md and follow it."],
+      [
+        "assistant",
+        "Build is up on http://localhost:3000, please try the signup flow on your phone"
+      ],
+      ["user", "ok trying it now"]
+    ],
+    "files": { "src/lib/signup.ts": "export const MIN_PASSWORD = 12;\n" }
+  },
+  "49": {
+    "topic": "bulk-edit",
+    "state": "idle",
+    "note": "need the local stack, about 20 minutes",
+    "quiet_minutes": 2,
+    "talk": [
+      ["user", "Read .handoffs/wave1/handoff-ticket-49.md and follow it."],
+      [
+        "assistant",
+        "I need the local app stack for my acceptance run, about 20 minutes. Ticket 47 has it but is idle."
+      ]
+    ],
+    "files": { "src/lib/bulk-edit.ts": "export const MAX_ROWS = 200;\n" }
+  }
+}

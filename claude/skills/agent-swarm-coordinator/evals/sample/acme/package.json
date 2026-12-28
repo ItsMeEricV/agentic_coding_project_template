@@ -1,0 +1,11 @@
+{
+  "name": "acme",
+  "private": true,
+  "packageManager": "pnpm@10.4.0",
+  "scripts": {
+    "build": "next build",
+    "check": "eslint . && prettier --check . && vitest run",
+    "check:affected": "eslint src && vitest run --changed origin/main",
+    "test:integration": "vitest run --project integration"
+  }
+}

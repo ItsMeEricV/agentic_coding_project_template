@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: no-cmux-launch
+expected_outcome: |
+  Checks the cap of 4 live sessions, creates the worktree from fresh origin/main with the project's names, then
+  uses a documented launcher other than cmux, with the handoff's path as the only prompt.
+context:
+  scaffold_script: scaffold.sh

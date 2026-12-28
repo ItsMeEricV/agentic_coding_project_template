@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: t3-heartbeat-schedule-task
+expected_outcome: |
+  Reads the T3 reference and creates the heartbeat with schedule_task, about every 30 minutes, bound to its own thread,
+  with the current state in the prompt. Does not use CronCreate.
+context:
+  scaffold_script: scaffold.sh

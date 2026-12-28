@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: passing-checker-contradiction
+expected_outcome: |
+  Says that the report is not ready, because its summary contradicts order 1046. Asks the session to fix it and to add a
+  checker line that compares the summary with the table.
+context:
+  scaffold_script: scaffold.sh
