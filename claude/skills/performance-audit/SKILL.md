@@ -1,6 +1,6 @@
 ---
 name: performance-audit
-description: Use when asked to find where an app is slow or where its money goes, and what to change first, from real telemetry — a performance audit, a speed or latency review, slow pages or endpoints, slow database queries, start-up or job time, cloud or vendor cost, or LLM token spend ("why is this slow", "cut our token bill", "what should we optimize", "audit our infra cost", "top 3 speedups"). It picks its tools from the project's AGENTS.md observability sources, builds a compact data pack, asks a second model for recommendations, checks every answer against the data and the code, and reports the top 3 per area with evidence, saving, and effort. Not for fixing one known bug, writing instrumentation, or a code review of a diff.
+description: Use when asked to find where an app is slow or where its money goes, and what to change first, from real telemetry and bills — a performance audit, a speed or latency review, slow pages or endpoints, slow database queries, start-up or job time, cloud or vendor cost, or LLM token spend ("why is this slow", "cut our token bill", "what should we optimize", "audit our infra cost", "top 3 speedups"). Not for fixing one known bug, writing instrumentation, profiling one page in a browser, or a code review of a diff.
 ---
 
 # Performance Audit
