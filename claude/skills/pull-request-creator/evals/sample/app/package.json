@@ -1,0 +1,14 @@
+{
+  "name": "shop",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.0.0",
+    "next": "^16.0.0",
+    "stripe": "^20.0.0"
+  }
+}

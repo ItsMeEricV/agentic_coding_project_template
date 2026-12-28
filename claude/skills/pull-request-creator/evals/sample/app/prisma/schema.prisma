@@ -1,0 +1,9 @@
+model Order {
+  id               String   @id @default(uuid(7))
+  status           String   @default("pending")
+  totalCents       Int
+  paymentIntentId  String?
+  dateCreated      DateTime @default(now())
+
+  @@index([status, dateCreated])
+}
