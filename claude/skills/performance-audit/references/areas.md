@@ -65,7 +65,7 @@ Each section lists what to measure, the usual causes, and the fixes that tend to
 
 **Measure**
 - Cost per step (or feature) and per model, over the sample: total and per unit of work. Share of total by step.
-- Input, cache-read, cache-write, and output tokens per model. The cache-read share of input, `cache_read / (input + cache_read)`, says how much of the prompt is reused.
+- Input, cache-read, cache-write, and output tokens per model. The cache-read share of all input says how much of the prompt is reused: `cache_read / (input + cache_read + cache_write)` when `input` leaves cached tokens out (Anthropic's API), `cache_read / input` when it includes them (OpenTelemetry's `gen_ai.usage.input_tokens`).
 - Calls per step and input tokens per call: a rising input per call means context growing turn by turn.
 - Rounds: steps that ran more than once (rework, retries, a reviewer sending work back) and what each extra round cost.
 

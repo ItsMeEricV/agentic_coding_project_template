@@ -13,7 +13,7 @@ Load the Honeycomb plugin's `query-patterns` and `production-investigation` skil
    - **Per unit type:** the root or unit span broken down by its type, model, and outcome attributes.
    - **Routes:** root spans only (`trace.parent_id does-not-exist`), break down by `name` or `http.route`, with P50 and P95.
    - **What fills a route:** non-root spans, break down by `root.name, name`, order by SUM.
-   - **DB:** `name starts-with db.`, break down by `name, parent.name`; a second query with `duration_ms > 2000` for the tail.
+   - **DB:** `db.system.name exists` (`db.system` on older SDKs, or the app's own span prefix), break down by `name, parent.name`, order by SUM; a second query with `duration_ms > 2000` for the tail.
    - **Vendors:** client spans broken down by `name, http.response.status_code, error.type`.
    - **Tokens:** spans where `gen_ai.usage.input_tokens exists`, break down by `service.name, name, gen_ai.request.model`, SUM tokens and cost; then by the unit id to find the costliest units.
    - **Errors and retries:** `error = true`, break down by `service.name, name, error.type`.
@@ -23,23 +23,25 @@ Token tip: each calculation with a breakdown prints a time-series chart. Keep to
 
 ## Sentry (CLI or MCP)
 
-Use the `sentry-cli` skill. Performance: transactions by p95 and throughput per endpoint; the slowest spans inside a transaction. Errors: issues by event count over the window, with first and last seen. Sentry samples transactions; say the sample rate next to any count.
+Use the `sentry-cli` skill. Performance: endpoints, then `db` spans, ranked by `sum(span.duration)` with count and p95 beside it; the slowest spans inside a top transaction. Errors: issues by event count over the window, with first and last seen. Sentry samples transactions; say the sample rate next to any count.
 
 ## Axiom (MCP or APL)
 
-Query the traces or logs dataset with APL: `['dataset'] | where _time > ago(7d) | summarize count(), percentile(duration, 50), percentile(duration, 95), sum(duration) by name | order by sum_duration desc`. For logs without spans, parse durations out of structured fields; name it as a gap if none exist.
+Query the traces or logs dataset with APL: `['dataset'] | where _time > ago(7d) | summarize n = count(), p50 = percentile(duration, 50), p95 = percentile(duration, 95), total = sum(duration) by name | order by total desc`. For logs without spans, parse durations out of structured fields; name it as a gap if none exist.
 
 ## pg_stat_statements
 
 Only on a database the project lets you read (a local copy, a staging branch, or production when the project says so).
 
 ```sql
-select queryid, calls, round(total_exec_time) as total_ms, round(mean_exec_time, 1) as mean_ms, rows,
+select queryid, calls, round(total_exec_time) as total_ms, round(mean_exec_time::numeric, 1) as mean_ms, rows,
        left(query, 120) as query
 from pg_stat_statements order by total_exec_time desc limit 20;
 ```
 
-Then `EXPLAIN (ANALYZE, BUFFERS)` the top ones on a copy, never on production with real parameters you are not allowed to see. Check `pg_stat_user_tables` (`seq_scan` against `idx_scan`) for tables scanned without an index. Neon's MCP has `list_slow_queries` and `explain_sql_statement` for its branches.
+The counters cover what that server ran since `stats_reset` (in `pg_stat_statements_info`), so a local copy or a branch shows its own load, not production's. Say which server and since when next to the numbers.
+
+Then read the top plans on a copy, never on production with real parameters you are not allowed to see. Fetch the full text by `queryid`. It holds `$1` placeholders, so run `EXPLAIN (GENERIC_PLAN)` on it (Postgres 16 or later), or fill in sample values and run `EXPLAIN (ANALYZE, BUFFERS)`. `ANALYZE` executes the statement: wrap a write in `BEGIN` and `ROLLBACK`. Check `pg_stat_user_tables` (`seq_scan` against `idx_scan`) for tables scanned without an index. Neon's MCP has `list_slow_queries` and `explain_sql_statement` for its branches.
 
 ## A model-call ledger
 
