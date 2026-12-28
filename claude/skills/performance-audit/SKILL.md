@@ -71,7 +71,7 @@ Then add any top item it missed. Your own reading of the data counts as much as 
 
 ## 6. Report
 
-Result first, under about 800 words, saved at a scratch path and sent to whoever asked:
+Result first, under about 800 words, saved at a scratch path and sent to whoever asked. The message you send gives the evidence, saving, and effort of every item itself; do not leave the evidence in the saved file.
 
 ```markdown
 # Performance audit: <project>, <sample>
