@@ -91,4 +91,4 @@ Estimate savings in the unit the user feels: seconds per session, dollars per mo
 
 ## Worked example
 
-`references/worked-example.md` is a full run on a multi-service agent platform (Honeycomb traces, a model-call ledger read through the app's MCP, Gemini Neon as the second model): the queries, the data pack's shape, what Gemini got right and wrong, and the final report.
+`references/worked-example.md` is a full run on a multi-service agent platform (Honeycomb traces and a model-call ledger read through the app's MCP): the queries, the data pack's shape, what the second model got right and wrong, and the final report.
