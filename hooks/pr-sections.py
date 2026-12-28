@@ -389,7 +389,7 @@ def invocations(line, folder, earlier=False):
             if inner is not None:
                 yield from invocations(inner, folder, earlier)
         if name == "cd":
-            operands = [a for a in args if a == "-" or not a.startswith("-")]
+            operands = [a for a in args if isinstance(a, Word) and (a == "-" or not a.startswith("-"))]
             target = operands[0] if operands else Word(str(Path.home()))
             path = Path(os.path.expanduser(target))
             unknown = target.expands or target == "-" or (folder is None and not path.is_absolute())

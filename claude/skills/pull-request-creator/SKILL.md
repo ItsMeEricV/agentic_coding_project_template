@@ -125,7 +125,7 @@ Co-Authored-By: Claude <model version>
 
 **In Infinitary** (`infinitary-change-axi`, no MCP create call): put the filled template in the story's `projectText`, which sits above the app's own write-up, so preflight and title rules still apply. Write the story file first, then run the command by itself with the file's full path. End `projectText`, after the `Co-Authored-By` line, with an open fold that you never close, so the app's write-up lands inside it:
 
-```html
+```text
 <details>
 <summary>Full write-up</summary>
 ```
