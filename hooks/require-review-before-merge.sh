@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook, exit 2 blocks. PR sections: pr-sections.py checks them at infinitary-change-axi
-# prepare, open and merge-card, and at every merge (gh pr merge, GitHub and T3 tools).
+# prepare, open and merge-card, and at non-bot merges (gh pr merge, GitHub and T3 tools),
+# in this owner's repositories.
 # Reviews: a merge of 500+ changed lines (markdown and lockfiles excluded) needs
 # pr-review-toolkit named in the PR body and a second review, `## [TAG] Code Review — <key>`
 # or a body line `Second review: <key>`, by a key in `merge_gate_reviewers`, read from
@@ -23,8 +24,8 @@ sections() { # <call|merge|pull>, JSON on stdin
 }
 
 input=$(cat)
-# Only a call that can send pull request text or merge goes further, so a
-# broken tool here never stops unrelated work.
+# Only input that mentions infinitary-change-axi or merge goes further, so a
+# broken tool here cannot stop other calls.
 case "$input" in *infinitary-change-axi* | *merge*) ;; *) exit 0 ;; esac
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""') || { echo "Blocked: jq could not read the call." >&2; exit 2; }
 case "$tool:$input" in
@@ -32,6 +33,7 @@ case "$tool:$input" in
 esac
 pr=""
 repo=""
+folder=""
 
 case "$tool" in
   Bash)
@@ -39,7 +41,7 @@ case "$tool" in
     # Parsed, so a command that only quotes `gh pr merge` is not read as a merge.
     found=$(sections merge <<<"$input") || exit 2
     [ -n "$found" ] || exit 0
-    { read -r _; IFS= read -r pr; IFS= read -r repo; } <<<"$found"
+    { read -r _; IFS= read -r pr; IFS= read -r repo; IFS= read -r folder; } <<<"$found"
     ;;
   mcp__github__merge_pull_request)
     pr=$(printf '%s' "$input" | jq -r '.tool_input.pullNumber // .tool_input.pull_number // ""')
@@ -61,7 +63,8 @@ fi
 
 args=(pr view "$pr" --json author,body,files,reviews,url,baseRefName)
 [ -n "$repo" ] && args+=(-R "$repo")
-json=$(gh "${args[@]}" 2>/dev/null) || block "could not read PR $pr to check its sections and review record."
+# From the folder the merge runs in, where its number means that repository's pull request.
+json=$(cd "${folder:-.}" && gh "${args[@]}" 2>/dev/null) || block "could not read PR $pr to check its sections and review record."
 
 sections pull <<<"$json"
 

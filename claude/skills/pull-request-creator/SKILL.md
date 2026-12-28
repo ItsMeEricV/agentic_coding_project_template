@@ -57,7 +57,7 @@ Examples: `[Hidden Channels Modal] Logic updates - Phase 5`, `[Search] Improve a
 
 ## Body template (all sections, always)
 
-Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. `hooks/require-review-before-merge.sh` stops a pull request that does. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
+Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. In repositories with the same owner as this template, `hooks/require-review-before-merge.sh` stops a pull request that does. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
 
 ````markdown
 **Summary 📝**
@@ -162,18 +162,18 @@ gh api --paginate repos/{owner}/{repo}/pulls/<N>/comments \
 
 ## Common mistakes
 
-| Mistake                                                                                           | Fix                                                                                |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Reached for `gh pr create` first                                                                  | Default to MCP `create_pull_request`                                               |
-| Used naked URL in Links section                                                                   | Wrap in descriptive link text                                                      |
-| Mentioned unit tests, linters, type checks, or builds in Testing                                  | Delete — CI gates these before merge                                               |
-| Wrote more than 3 "What this PR does" bullets, or padded them with rationale                      | Cut to 3 one-line bullets                                                          |
-| Summary ran to two sentences                                                                      | Cut to one                                                                         |
-| What to Watch item with a `source` not declared in `AGENTS.md`, or a `ref` that isn't in the diff | Drop the item; if none remain, `watch: none` with a reason                         |
-| `baseline: prior_7d` without `observed`                                                           | Run the query over the prior 7 days on main and record it, or set `baseline: none` |
-| Opened the PR with an unreachable alert route                                                     | Stop at preflight; fix the wiring first                                            |
-| Hard-coded `draft: true` regardless of project                                                    | Check the project's `CLAUDE.md` / `AGENTS.md` first                                |
-| Skipped `pr-review-toolkit` run on a non-simple PR                                                | Run it and wait for user feedback (skip only on docs/tests-only or <500 LOC)       |
-| Forgot to open PR in browser                                                                      | `gh pr view <N> --web` after creation                                              |
-| Left a review comment unanswered                                                                  | Reply agree / disagree / defer to every comment                                    |
-| Forgot the `Co-Authored-By` trailer, or added a second attribution footer                         | One trailer, last line of the body, with the current model version                 |
+| Mistake                                                                                           | Fix                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Reached for `gh pr create` first                                                                  | Default to MCP `create_pull_request`                                                                     |
+| Used naked URL in Links section                                                                   | Wrap in descriptive link text                                                                            |
+| Mentioned unit tests, linters, type checks, or builds in Testing                                  | Delete — CI gates these before merge                                                                     |
+| Wrote more than 3 "What this PR does" bullets, or padded them with rationale                      | Cut to 3 one-line bullets                                                                                |
+| Summary ran to two sentences                                                                      | Cut to one                                                                                               |
+| What to Watch item with a `source` not declared in `AGENTS.md`, or a `ref` that isn't in the diff | Drop the item; if none remain, `watch: none` with a reason                                               |
+| `baseline: prior_7d` without `observed`                                                           | Run the query over the prior 7 days on main and record it, or set `baseline: none`                       |
+| Opened the PR with an unreachable alert route                                                     | Stop at preflight; fix the wiring first                                                                  |
+| Hard-coded `draft: true` regardless of project                                                    | Check the project's `CLAUDE.md` / `AGENTS.md` first                                                      |
+| Skipped `pr-review-toolkit` run on a non-simple PR                                                | Run it and wait for user feedback (skip only on docs/tests-only or <500 LOC)                             |
+| Forgot to open PR in browser                                                                      | `gh pr view <N> --web` after creation                                                                    |
+| Left a review comment unanswered                                                                  | Reply agree / disagree / defer to every comment                                                          |
+| Forgot the `Co-Authored-By` trailer, or added a second attribution footer                         | One trailer, last line of the body (only the Infinitary fold may follow), with the current model version |

@@ -69,7 +69,11 @@ class Sections(unittest.TestCase):
         shutil.copy(HOOKS / HOOK, self.kept / HOOK)
         self.pr = tmp / "pr.json"
         (tmp / "bin").mkdir()
-        (tmp / "bin/gh").write_text('#!/bin/sh\ncase "$1" in pr) cat "$FAKE_PR" ;; *) exit 1 ;; esac\n')
+        # A folder holding .pr.json answers as its own repository; the arguments are recorded.
+        (tmp / "bin/gh").write_text(
+            '#!/bin/sh\necho "$*" >> "$FAKE_PR.args"\n'
+            'case "$1" in pr) if [ -f .pr.json ]; then cat .pr.json; else cat "$FAKE_PR"; fi ;; *) exit 1 ;; esac\n'
+        )
         (tmp / "bin/gh").chmod(0o755)
         path = os.pathsep.join([str(tmp / "bin"), str(Path(sys.executable).parent), os.environ["PATH"]])
         self.env = {**os.environ, "HOME": str(tmp / "home"), "PATH": path, "FAKE_PR": str(self.pr)}
@@ -193,7 +197,7 @@ class Sections(unittest.TestCase):
         self.assertPasses(self.bash(f"cd {self.other} && infinitary-change-axi prepare --story @{story}"))
 
     def merge(self, text, owner="acme", author={"login": "dev", "is_bot": False}):
-        # One changed line: the review gate above 500 lines stays out of the way.
+        # One changed line: the review gate, from 500 lines up, stays out of the way.
         self.pr.write_text(json.dumps({"url": f"https://github.com/{owner}/app/pull/7", "baseRefName": "main", "author": author, "body": text, "reviews": [], "files": [{"path": "a.ts", "additions": 1, "deletions": 0}]}))
         return [
             self.bash("gh pr merge 7 --squash"),
@@ -291,6 +295,67 @@ class Sections(unittest.TestCase):
         self.assertPasses(self.bash("git merge main"))
         self.assertPasses(self.bash("rg merge"))
         self.assertStops(self.bash("gh pr merge 7"), "can't open file")
+
+    def test_a_wrapped_merge_or_send_is_still_checked(self):
+        self.merge("No template.")
+        for command in (
+            "timeout -s TERM 60 gh pr merge 7",
+            "env -u GH_TOKEN gh pr merge 7",
+            "time -p gh pr merge 7",
+            "sudo -E gh pr merge 7",
+            "stdbuf -oL gh pr merge 7",
+            "eval 'gh pr merge 7'",
+            "sh -c 'gh pr merge 7'",
+            "cat <<< x\ngh pr merge 7",
+        ):
+            with self.subTest(command=command):
+                self.assertStops(self.bash(command), "Missing: Testing 🧪")
+        self.assertStops(self.bash("timeout -s KILL 9 infinitary-change-axi open --title t --body short"), "Missing: Summary 📝")
+
+    def test_what_cannot_be_read_stops(self):
+        for command in (
+            "(( x = 1<<n ))\ngh pr merge 7",
+            "gh pr merge 7 'unterminated",
+            "(( x = 1<<n ))\ninfinitary-change-axi open --title t --body short",
+            "infinitary-change-axi prepare 'unterminated",
+        ):
+            with self.subTest(command=command):
+                self.assertStops(self.bash(command), "could not be read")
+        self.assertStops(self.bash("infinitary-change-axi prepare --story story.json"), "is not JSON")
+
+    def test_a_merge_is_read_from_the_repository_it_merges(self):
+        self.merge("No template.")
+        filled = json.loads(self.pr.read_text()) | {"body": body()}
+        (self.other / ".pr.json").write_text(json.dumps(filled | {"url": "https://github.com/someone/lib/pull/7"}))
+        self.assertPasses(self.bash(f"cd {self.other} && gh pr merge 7"))
+        self.assertStops(self.bash(f"cd {self.app} && gh pr merge 7", cwd=self.other), "Missing: Testing 🧪")
+        self.assertStops(self.bash('cd "$CLONE" && gh pr merge 7'), "name the repository with -R")
+        for command in ("gh pr merge 7 -R acme/named", "gh pr merge 7 -Racme/named", "gh pr merge --repo acme/named 7"):
+            with self.subTest(command=command):
+                self.bash(command)
+                self.assertIn("-R acme/named", Path(f"{self.pr}.args").read_text().splitlines()[-1])
+        self.hook("mcp__github__merge_pull_request", {"owner": "acme", "repo": "tool", "pullNumber": 7})
+        self.assertIn("-R acme/tool", Path(f"{self.pr}.args").read_text().splitlines()[-1])
+
+    def test_the_repository_a_call_names_decides_whether_it_is_checked(self):
+        short = "infinitary-change-axi open --title t --body short"
+        for named in ("--repository acme/app", "--repository app"):
+            with self.subTest(named=named):
+                self.assertStops(self.bash(f"{short} {named}", cwd=self.other), "Missing: Summary 📝")
+        self.assertPasses(self.bash(f"{short} --repository someone/lib"))
+        whole = lambda repository: f"""infinitary-change-axi open --input '{{"title":"t","repository":"{repository}","body":"x"}}'"""
+        self.assertStops(self.bash(whole("acme/app"), cwd=self.other), "Missing: Summary 📝")
+        self.assertPasses(self.bash(whole("someone/lib")))
+        call = self.app / "call.json"
+        call.write_text(json.dumps({"body": "short"}))
+        self.assertStops(self.bash(f"infinitary-change-axi open --title t --input-file {call}"), "Missing: Summary 📝")
+
+    def test_an_empty_last_section_is_not_filled_by_the_trailer(self):
+        self.assertStops(self.prepare(body(s7="")), "Empty: Relevant Links 🔗")
+
+    def test_the_owner_is_matched_whatever_its_case(self):
+        for result in self.merge("No template.", owner="Acme"):
+            self.assertStops(result, "Missing: Testing 🧪")
 
     def test_its_own_failure_stops_only_covered_calls(self):
         story = self.story(body())

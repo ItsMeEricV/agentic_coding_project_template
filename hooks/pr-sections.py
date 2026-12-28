@@ -3,7 +3,8 @@
 
 Modes: `call` reads a hook event that names infinitary-change-axi, `merge` prints
 what a `gh pr merge` command merges, `pull` reads that pull request's JSON.
-Exit 2 stops the call, on every failure too: any other code lets it through.
+Exit 2 stops the call, and main() uses it for its own failures too; the shell
+hook stops on any non-zero code.
 """
 
 import json
@@ -18,9 +19,11 @@ APP_TOOL = "mcp__infinitary__app_command"
 SKILL = Path.home() / ".claude/skills/pull-request-creator/SKILL.md"
 HEADING = re.compile(r"^\*\*(.+?)\*\*[ \t]*\n-{3,}[ \t]*$", re.M)
 TRAILER = re.compile(r"^Co-Authored-By:[ \t]*\S.*$", re.M)
-SKIPPED_WORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time", "command", "exec", "env", "nohup", "sudo"}
-# Programs that run another, after their own options and numbers.
-RUNNERS = {"timeout", "nice", "xargs"}
+KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
+# Programs that run another. Their options take values in many ways, so the run
+# program is found by name among their words.
+RUNNERS = {"builtin", "command", "env", "exec", "nice", "nohup", "stdbuf", "sudo", "time", "timeout", "xargs"}
+RUN = {"gh", APP, "bash", "sh", "zsh", "eval"}
 # A quoted tag may hold anything; a bare one never starts with a digit, unlike a shift.
 HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s;&|()<>'"\\\d][^\s;&|()<>'"]*))""")
 # `"$(cat <<'TAG' ...)"` with a quoted tag is literal text, so its body is known.
@@ -28,7 +31,7 @@ CAT_HEREDOC = re.compile(r"""\$\(cat <<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\([
 # gh flags that take the next word as their value.
 GH_VALUE_FLAGS = {"--repo", "--author-email", "--body", "--body-file", "--match-head-commit", "--subject"}
 GH_VALUE_SHORTS = "RAbFt"
-# A code fence as CommonMark reads it: it closes on a fence at least as long, or at the end.
+# A code fence, at any indent: it closes on a fence at least as long, or at the end.
 FENCE = r"^[ \t]*(?:(`{3,})[^`\n]*$.*?(?:^[ \t]*\1`*[ \t]*$|\Z)|(~{3,}).*?(?:^[ \t]*\2~*[ \t]*$|\Z))"
 
 
@@ -262,7 +265,9 @@ def lex(line, i, closer, out):
             for dash, tag in pending:
                 indent = r"\t*" if dash else ""
                 end = re.compile(rf"^{indent}{re.escape(tag)}$", re.M).search(line, i)
-                i = end.end() + 1 if end else len(line)
+                if not end:  # or a shift read as a heredoc, which would hide every later line
+                    raise ValueError("unterminated heredoc")
+                i = end.end() + 1
             pending = []
         elif c in ";&|()":
             depth += {"(": 1, ")": -1}.get(c, 0)
@@ -282,16 +287,12 @@ def lex(line, i, closer, out):
 def program(words):
     """The words from the program a command runs, past assignments and shell keywords."""
     i = 0
-    while i < len(words):
-        if words[i] in SKIPPED_WORDS or re.match(r"\w+=", words[i]):
-            i += 1
-        elif words[i] in RUNNERS:
-            i += 1
-            while i < len(words) and re.match(r"-|\d", words[i]):
-                i += 1
-        else:
-            break
-    return words[i:]
+    while i < len(words) and (words[i] in KEYWORDS or re.match(r"\w+=", words[i])):
+        i += 1
+    words = words[i:]
+    if words and os.path.basename(words[0]) in RUNNERS:
+        return next((words[j:] for j in range(1, len(words)) if os.path.basename(words[j]) in RUN), words)
+    return words
 
 
 def option(args, flag):
@@ -340,20 +341,25 @@ class Call:
         return path.read_text(encoding="utf-8")
 
     def json(self, value, is_path):
-        data = json.loads(self.text(value, is_path))
+        try:
+            data = json.loads(self.text(value, is_path))
+        except ValueError:
+            raise Stop("PR sections: the story or input is not JSON. Pass a file as @ and its full path.")
         if not isinstance(data, dict):
             raise Stop("PR sections: the story or input is not a JSON object.")
         return data
 
+    def input(self):
+        """The whole call given as --input, or an empty object."""
+        if (value := option(self.args, "--input")) is not None:
+            return self.json(value, not value.lstrip().startswith(("{", "[")))
+        if (value := option(self.args, "--input-file")) is not None:
+            return self.json(value, True)
+        return {}
+
     def sent(self):
         """The project text or body the command sends, or None when it sends neither."""
-        whole = {}
-        value = option(self.args, "--input")
-        if value is not None:
-            whole = self.json(value, not value.lstrip().startswith(("{", "[")))
-        elif (value := option(self.args, "--input-file")) is not None:
-            whole = self.json(value, True)
-
+        whole = self.input()
         if self.verb == "open":
             if (value := option(self.args, "--body")) is not None:
                 return self.text(value, False)
@@ -384,8 +390,11 @@ def invocations(line, folder, earlier=False):
         if not words:
             continue
         name, args = os.path.basename(words[0]), words[1:]
-        if name in ("bash", "sh", "zsh"):
-            inner = next((args[i + 1] for i, a in enumerate(args[:-1]) if re.fullmatch(r"-\w*c", a)), None)
+        if name in ("bash", "sh", "zsh", "eval"):
+            if name == "eval":
+                inner = " ".join(args)
+            else:
+                inner = next((args[i + 1] for i, a in enumerate(args[:-1]) if re.fullmatch(r"-\w*c", a)), None)
             if inner is not None:
                 yield from invocations(inner, folder, earlier)
         if name == "cd":
@@ -433,20 +442,23 @@ def find_merge(event):
     line = (event.get("tool_input") or {}).get("command") or ""
     try:
         found = [
-            gh_words(args)
-            for name, args, _, _ in invocations(line, Path(event.get("cwd") or os.getcwd()))
+            (*gh_words(args), folder)
+            for name, args, folder, _ in invocations(line, Path(event.get("cwd") or os.getcwd()))
             if name == "gh" and "--help" not in args
         ]
     except ValueError as error:
         if not re.search(r"\bgh\b[^\n;&|]*\bpr\s+merge\b", line):
             return
         raise Stop(f"Merge blocked: the command line could not be read ({error}). Run `gh pr merge <number>` by itself.")
-    found = [(plain, repo) for plain, repo in found if plain[:2] == ["pr", "merge"]]
+    found = [merge for merge in found if merge[0][:2] == ["pr", "merge"]]
     if len(found) > 1:
         raise Stop("Merge blocked: merge one pull request per command, so each one is checked.")
     if found:
-        plain, repo = found[0]
-        print("merge", plain[2] if len(plain) > 2 else "", repo, sep="\n")
+        plain, repo, folder = found[0]
+        pr = plain[2] if len(plain) > 2 else ""
+        if folder is None and not repo and "://" not in pr:
+            raise Stop("Merge blocked: name the repository with -R, since only the shell knows which folder this merges from.")
+        print("merge", pr, repo, folder or "", sep="\n")
 
 
 def check_call(event):
@@ -464,6 +476,11 @@ def check_call(event):
         raise Stop(f"{ALONE}\nThe command line could not be read: {error}.")
     for call in found:
         repository = option(call.args, "--repository")
+        if repository is None:
+            try:
+                repository = call.input().get("repository")
+            except (Stop, OSError):
+                pass  # sent() reports an unreadable input, if this call is covered at all
         if repository is not None and "/" in repository:
             owner = owner_in(repository)
         elif repository is not None:
