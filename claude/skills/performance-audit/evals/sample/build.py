@@ -9,8 +9,8 @@ same on every build. It plants facts that a careful audit finds:
 - API and DB: the coupon lookup costs the most total time. The monthly revenue
   query has the worst p95 and almost no total.
 
---second-model adds a stand-in reviewer script with one fixed answer. Two of its
-points are wrong: "duplicate retries" and an index on job_events.
+--second-model adds a reviewer script that replays one recorded answer. Two of
+its points are wrong: "duplicate retries" and an index on job_events.
 """
 
 import random
@@ -117,7 +117,7 @@ def main():
     # Kept under another name in this repo, so no agent takes it for real rules.
     (here / "AGENTS.sample.md").rename(here / "AGENTS.md")
     if "--second-model" in sys.argv[1:]:
-        shutil.copy(HERE / "second-model" / "agent_code_reviewer.py", here / "cli")
+        shutil.copytree(HERE / "second-model", here / "cli", dirs_exist_ok=True)
     write_export(here / "telemetry.db")
 
 

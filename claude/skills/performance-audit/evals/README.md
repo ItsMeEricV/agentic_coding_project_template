@@ -13,7 +13,7 @@ Four cases for `claude plugin eval`. Each builds the sample project in `sample/`
 
 ```bash
 claude plugin eval claude/skills/performance-audit --scaffold --allow-tools Write Edit Bash \
-  --no-publish --max-cost-usd 10 --runs 1 --ablation none
+  --no-publish --max-cost-usd 10 --judge-model sonnet --runs 1 --ablation none
 ```
 
-`--scaffold` builds the sample project, and `Bash` runs in Claude Code's sandbox. Nothing new starts once `--max-cost-usd` is spent. Drop the last two flags for three runs per case, with and without the skill. Add `--case <name>` for one case.
+`--scaffold` builds the sample project, and `Bash` runs in Claude Code's sandbox. Keep `--judge-model sonnet`: the smaller default judge failed a correct report. Nothing new starts once `--max-cost-usd` is spent. Drop the last two flags for three runs per case, with and without the skill. Add `--case <name>` for one case. If every shell call in a run fails, unset `CLAUDE_CODE_SHELL_PREFIX`: the sandbox may refuse the wrapper it names.
