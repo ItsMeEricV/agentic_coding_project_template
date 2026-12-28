@@ -57,7 +57,7 @@ Examples: `[Hidden Channels Modal] Logic updates - Phase 5`, `[Search] Improve a
 
 ## Body template (all sections, always)
 
-Include every section in this order. If a section is empty, leave a placeholder bullet — never omit the header. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer.
+Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
 
 ````markdown
 **Summary 📝**
@@ -123,6 +123,15 @@ Co-Authored-By: Claude <model version>
 
 **Rules:** Summary: exactly one sentence. What this PR does: **3 bullets max**, one line each — less is more; the diff carries the detail. Testing: manual verification only — never mention unit tests, linters, type checks, or build commands, since CI gates all of them before merge. What to Watch: the yaml block is the only content besides the standing alert line; `watch: none` plus `reason:` when nothing qualifies (schema and rules in the reference). Links: descriptive text, never naked URLs. Formatting: emoji-after-titles, blank line after each header, no `---` separators, conversational bullets.
 
+**In Infinitary** (`infinitary-change-axi`, no MCP create call): put the filled template in the story's `projectText`, which sits above the app's own write-up, so preflight and title rules still apply. End `projectText`, after the `Co-Authored-By` line, with an open fold that you never close, so the app's write-up lands inside it:
+
+```text
+<details>
+<summary>Full write-up</summary>
+```
+
+To correct the template after the pull request is open, edit that passage with `infinitary-change-axi open --around`.
+
 ## Review comments
 
 **Attribute:** prepend `**[CLAUDE]**` to every PR comment and review reply you write. Other agents use their own tag (`**[GEMINI]**`, `**[COPILOT]**`) — match `AGENTS.md`.
@@ -153,18 +162,18 @@ gh api --paginate repos/{owner}/{repo}/pulls/<N>/comments \
 
 ## Common mistakes
 
-| Mistake                                                                                           | Fix                                                                                |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Reached for `gh pr create` first                                                                  | Default to MCP `create_pull_request`                                               |
-| Used naked URL in Links section                                                                   | Wrap in descriptive link text                                                      |
-| Mentioned unit tests, linters, type checks, or builds in Testing                                  | Delete — CI gates these before merge                                               |
-| Wrote more than 3 "What this PR does" bullets, or padded them with rationale                      | Cut to 3 one-line bullets                                                          |
-| Summary ran to two sentences                                                                      | Cut to one                                                                         |
-| What to Watch item with a `source` not declared in `AGENTS.md`, or a `ref` that isn't in the diff | Drop the item; if none remain, `watch: none` with a reason                         |
-| `baseline: prior_7d` without `observed`                                                           | Run the query over the prior 7 days on main and record it, or set `baseline: none` |
-| Opened the PR with an unreachable alert route                                                     | Stop at preflight; fix the wiring first                                            |
-| Hard-coded `draft: true` regardless of project                                                    | Check the project's `CLAUDE.md` / `AGENTS.md` first                                |
-| Skipped `pr-review-toolkit` run on a non-simple PR                                                | Run it and wait for user feedback (skip only on docs/tests-only or <500 LOC)       |
-| Forgot to open PR in browser                                                                      | `gh pr view <N> --web` after creation                                              |
-| Left a review comment unanswered                                                                  | Reply agree / disagree / defer to every comment                                    |
-| Forgot the `Co-Authored-By` trailer, or added a second attribution footer                         | One trailer, last line of the body, with the current model version                 |
+| Mistake                                                                                           | Fix                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Reached for `gh pr create` first                                                                  | Default to MCP `create_pull_request`                                                                     |
+| Used naked URL in Links section                                                                   | Wrap in descriptive link text                                                                            |
+| Mentioned unit tests, linters, type checks, or builds in Testing                                  | Delete — CI gates these before merge                                                                     |
+| Wrote more than 3 "What this PR does" bullets, or padded them with rationale                      | Cut to 3 one-line bullets                                                                                |
+| Summary ran to two sentences                                                                      | Cut to one                                                                                               |
+| What to Watch item with a `source` not declared in `AGENTS.md`, or a `ref` that isn't in the diff | Drop the item; if none remain, `watch: none` with a reason                                               |
+| `baseline: prior_7d` without `observed`                                                           | Run the query over the prior 7 days on main and record it, or set `baseline: none`                       |
+| Opened the PR with an unreachable alert route                                                     | Stop at preflight; fix the wiring first                                                                  |
+| Hard-coded `draft: true` regardless of project                                                    | Check the project's `CLAUDE.md` / `AGENTS.md` first                                                      |
+| Skipped `pr-review-toolkit` run on a non-simple PR                                                | Run it and wait for user feedback (skip only on docs/tests-only or <500 LOC)                             |
+| Forgot to open PR in browser                                                                      | `gh pr view <N> --web` after creation                                                                    |
+| Left a review comment unanswered                                                                  | Reply agree / disagree / defer to every comment                                                          |
+| Forgot the `Co-Authored-By` trailer, or added a second attribution footer                         | One trailer, last line of the body (only the Infinitary fold may follow), with the current model version |
