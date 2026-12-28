@@ -148,7 +148,10 @@ class Word(str):
 
 
 def commands(line):
-    """A shell line as commands of words. Comments, redirections and heredoc bodies are dropped."""
+    """A shell line as commands of words. Comments, redirections and heredoc bodies are dropped.
+
+    "(" and ")" stand between them where a subshell or substitution opens and closes.
+    """
     out = []
     lex(line, 0, None, out)
     return out
@@ -193,7 +196,10 @@ def lex(line, i, closer, out):
                 if not level:
                     return i
             raise ValueError("unterminated arithmetic")
-        return lex(line, i + 1, "`", out) if line[i] == "`" else lex(line, i + 2, ")", out)
+        out.append("(")
+        i = lex(line, i + 1, "`", out) if line[i] == "`" else lex(line, i + 2, ")", out)
+        out.append(")")
+        return i
 
     while i < len(line):
         c = line[i]
@@ -270,8 +276,13 @@ def lex(line, i, closer, out):
                 i = end.end() + 1
             pending = []
         elif c in ";&|()":
-            depth += {"(": 1, ")": -1}.get(c, 0)
             end_command()
+            if c == "(":
+                depth += 1
+                out.append("(")
+            elif c == ")" and depth:  # a `case` pattern's ")" closes nothing
+                depth -= 1
+                out.append(")")
             i += 1
         else:
             if c == "$":
@@ -385,7 +396,14 @@ def invocations(line, folder, earlier=False):
     folder is None when only the shell could tell it; earlier says another
     command that could write a file runs first.
     """
+    outer = []  # the folder to return to as each subshell closes
     for words in commands(line):
+        if words == "(":
+            outer.append(folder)
+            continue
+        if words == ")":
+            folder = outer.pop()
+            continue
         words = program(words)
         if not words:
             continue

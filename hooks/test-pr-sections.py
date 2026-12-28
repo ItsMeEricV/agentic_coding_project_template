@@ -330,6 +330,10 @@ class Sections(unittest.TestCase):
         self.assertPasses(self.bash(f"cd {self.other} && gh pr merge 7"))
         self.assertStops(self.bash(f"cd {self.app} && gh pr merge 7", cwd=self.other), "Missing: Testing 🧪")
         self.assertStops(self.bash('cd "$CLONE" && gh pr merge 7'), "name the repository with -R")
+        for command in (f"(cd {self.other}) && gh pr merge 7", f"x=$(cd {self.other} && pwd); gh pr merge 7", f"x=`cd {self.other}`; gh pr merge 7"):
+            with self.subTest(command=command):
+                self.assertStops(self.bash(command), "Missing: Testing 🧪")
+        self.assertPasses(self.bash(f"(cd {self.other} && gh pr merge 7)"))
         for command in ("gh pr merge 7 -R acme/named", "gh pr merge 7 -Racme/named", "gh pr merge --repo acme/named 7"):
             with self.subTest(command=command):
                 self.bash(command)
