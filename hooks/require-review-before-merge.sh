@@ -35,6 +35,7 @@ repo=""
 
 case "$tool" in
   Bash)
+    case "$input" in *gh*merge*) ;; *) exit 0 ;; esac
     # Parsed, so a command that only quotes `gh pr merge` is not read as a merge.
     found=$(sections merge <<<"$input") || exit 2
     [ -n "$found" ] || exit 0
@@ -58,7 +59,7 @@ if [ -z "$pr" ] || [[ "$pr" == -* ]]; then
   block "name the PR number explicitly so its review record can be checked."
 fi
 
-args=(pr view "$pr" --json body,files,reviews,url,baseRefName)
+args=(pr view "$pr" --json author,body,files,reviews,url,baseRefName)
 [ -n "$repo" ] && args+=(-R "$repo")
 json=$(gh "${args[@]}" 2>/dev/null) || block "could not read PR $pr to check its sections and review record."
 

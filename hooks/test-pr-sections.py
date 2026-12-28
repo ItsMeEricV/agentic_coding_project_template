@@ -192,9 +192,9 @@ class Sections(unittest.TestCase):
         self.assertPasses(self.bash(f"infinitary-change-axi prepare --story @{story}", cwd=self.other))
         self.assertPasses(self.bash(f"cd {self.other} && infinitary-change-axi prepare --story @{story}"))
 
-    def merge(self, text, owner="acme"):
+    def merge(self, text, owner="acme", author={"login": "dev", "is_bot": False}):
         # One changed line: the review gate above 500 lines stays out of the way.
-        self.pr.write_text(json.dumps({"url": f"https://github.com/{owner}/app/pull/7", "baseRefName": "main", "body": text, "reviews": [], "files": [{"path": "a.ts", "additions": 1, "deletions": 0}]}))
+        self.pr.write_text(json.dumps({"url": f"https://github.com/{owner}/app/pull/7", "baseRefName": "main", "author": author, "body": text, "reviews": [], "files": [{"path": "a.ts", "additions": 1, "deletions": 0}]}))
         return [
             self.bash("gh pr merge 7 --squash"),
             self.hook("mcp__github__merge_pull_request", {"owner": owner, "repo": "app", "pullNumber": 7}),
@@ -234,6 +234,63 @@ class Sections(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertStops(self.bash(command), "Missing: Testing 🧪")
         self.assertStops(self.bash("gh pr merge 7; gh pr merge 8"), "one pull request per command")
+
+    def test_valid_shell_that_sends_a_filled_template_passes(self):
+        story = self.story(body())
+        for command in (
+            f'infinitary-change-axi open --title "$(echo "a title")" --presentation 2',
+            "echo $'it\\'s done'; infinitary-change-axi merge-card --id m",
+            "cat <<\\EOF\nit's done\nEOF\ninfinitary-change-axi merge-card --id m",
+            "cat <<'PR-BODY'\nit's done\nPR-BODY\ninfinitary-change-axi merge-card --id m",
+            "cat <<-EOF\n\tit's done\n\tEOF\ninfinitary-change-axi merge-card --id m",
+            'echo "$(cat <<EOF\nsay "hi\nEOF\n)"; infinitary-change-axi merge-card --id m',
+            f'infinitary-change-axi open --title t --body "$(cat <<\'EOF\'\n{body()}EOF\n)"',
+            f"cd -P {self.app} && infinitary-change-axi prepare --story_file story.json",
+        ):
+            with self.subTest(command=command):
+                self.assertPasses(self.bash(command))
+
+    def test_substituted_and_respelled_values_are_still_checked(self):
+        short = self.story("Short note.")
+        for command in (
+            "infinitary-change-axi prepare --story `cat story.json`",
+            "infinitary-change-axi open --title t --body `cat body.md`",
+            "infinitary-change-axi open --title t --body $(cat body.md)",
+            "python3 build.py && bash -c 'infinitary-change-axi prepare --story @story.json'",
+        ):
+            with self.subTest(command=command):
+                self.assertStops(self.bash(command), "write the file first")
+        self.assertStops(self.bash(f"infinitary-change-axi prepare --story_file {short}"), "Missing: Summary 📝")
+        self.assertStops(self.bash("x=$(infinitary-change-axi open --title t --body_file story.json)"), "Missing: Summary 📝")
+
+    def test_cd_into_a_folder_without_a_remote_keeps_the_repository(self):
+        story = self.story("Short note.")
+        folder = self.app.parent / "card-bodies"
+        folder.mkdir()
+        self.assertStops(self.bash(f"cd {folder} && infinitary-change-axi prepare --story @{story}"), "Missing: Summary 📝")
+
+    def test_headings_around_code_fences(self):
+        inline = body(s1="```code``` stays inline.")
+        self.assertPasses(self.prepare(inline))
+        longer = "```markdown\n**Testing 🧪**\n-------\n````"
+        self.assertStops(self.prepare(body(order=NAMES[:3] + NAMES[4:], s2=longer)), "Missing: Testing 🧪")
+
+    def test_merge_flags_before_the_number_and_before_pr(self):
+        self.merge("No template.")
+        for command in ("gh pr merge --squash 7", "gh pr merge -R acme/app 7", "gh -R acme/app pr merge 7", "gh pr merge -sd -t 'a title' 7"):
+            with self.subTest(command=command):
+                self.assertStops(self.bash(command), "Missing: Testing 🧪")
+        self.assertPasses(self.bash("gh pr merge --help"))
+
+    def test_a_bots_pull_request_merges_without_the_template(self):
+        for result in self.merge("Bumps a package.", author={"login": "app/dependabot", "is_bot": True}):
+            self.assertPasses(result)
+
+    def test_other_merge_commands_survive_a_missing_script(self):
+        (self.own / "hooks/pr-sections.py").unlink()
+        self.assertPasses(self.bash("git merge main"))
+        self.assertPasses(self.bash("rg merge"))
+        self.assertStops(self.bash("gh pr merge 7"), "can't open file")
 
     def test_its_own_failure_stops_only_covered_calls(self):
         story = self.story(body())

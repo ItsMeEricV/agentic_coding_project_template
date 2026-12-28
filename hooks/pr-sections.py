@@ -21,8 +21,15 @@ TRAILER = re.compile(r"^Co-Authored-By:[ \t]*\S.*$", re.M)
 SKIPPED_WORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time", "command", "exec", "env", "nohup", "sudo"}
 # Programs that run another, after their own options and numbers.
 RUNNERS = {"timeout", "nice", "xargs"}
-HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\1")
-CAT_HEREDOC = re.compile(r"\$\(cat <<-?[ \t]*(['\"])(\w+)\1\n(.*?)\n\2\n?\s*\)", re.S)
+# A quoted tag may hold anything; a bare one never starts with a digit, unlike a shift.
+HEREDOC = re.compile(r"""<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s;&|()<>'"\\\d][^\s;&|()<>'"]*))""")
+# `"$(cat <<'TAG' ...)"` with a quoted tag is literal text, so its body is known.
+CAT_HEREDOC = re.compile(r"""\$\(cat <<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\([^\s)]+))\n(.*?)\n\t*(?:\2|\3|\4)\n\s*\)""", re.S)
+# gh flags that take the next word as their value.
+GH_VALUE_FLAGS = {"--repo", "--author-email", "--body", "--body-file", "--match-head-commit", "--subject"}
+GH_VALUE_SHORTS = "RAbFt"
+# A code fence as CommonMark reads it: it closes on a fence at least as long, or at the end.
+FENCE = r"^[ \t]*(?:(`{3,})[^`\n]*$.*?(?:^[ \t]*\1`*[ \t]*$|\Z)|(~{3,}).*?(?:^[ \t]*\2~*[ \t]*$|\Z))"
 
 
 class Stop(Exception):
@@ -35,7 +42,7 @@ class Stop(Exception):
 def mask(text):
     """Blank out code fences and HTML comments, keeping offsets, so a quoted heading is not one."""
     blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
-    return re.sub(r"<!--.*?-->|^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", blank, text, flags=re.S | re.M)
+    return re.sub(rf"<!--.*?-->|{FENCE}", blank, text, flags=re.S | re.M)
 
 
 def sections(text):
@@ -139,8 +146,15 @@ class Word(str):
 
 def commands(line):
     """A shell line as commands of words. Comments, redirections and heredoc bodies are dropped."""
-    out, words, word, expands = [], [], None, False
-    pending, redirect, i = [], False, 0
+    out = []
+    lex(line, 0, None, out)
+    return out
+
+
+def lex(line, i, closer, out):
+    """Add the commands from i up to closer (")" or a backtick) to out; return where it ends."""
+    words, word, expands = [], None, False
+    pending, redirect, depth = [], False, 0
 
     def add(text):
         nonlocal word
@@ -163,8 +177,26 @@ def commands(line):
             out.append(words)
         words = []
 
+    def substitution(i):
+        """At `$(` or a backtick: its commands run too, and the word keeps a stand-in value."""
+        nonlocal expands
+        expands = True
+        add("$()")
+        if line.startswith("$((", i):
+            level, i = 0, i + 1
+            while i < len(line):
+                level += {"(": 1, ")": -1}.get(line[i], 0)
+                i += 1
+                if not level:
+                    return i
+            raise ValueError("unterminated arithmetic")
+        return lex(line, i + 1, "`", out) if line[i] == "`" else lex(line, i + 2, ")", out)
+
     while i < len(line):
         c = line[i]
+        if c == closer and not depth:
+            end_command()
+            return i + 1
         if c == "\\":
             if line[i + 1 : i + 2] != "\n":
                 add(line[i + 1 : i + 2])
@@ -175,25 +207,37 @@ def commands(line):
                 raise ValueError("unterminated quote")
             add(line[i + 1 : end])
             i = end + 1
+        elif line.startswith("$'", i):
+            quoted = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S).match(line, i)
+            if not quoted:
+                raise ValueError("unterminated quote")
+            add(quoted.group(1))
+            expands = True
+            i = quoted.end()
         elif c == '"':
             add("")
             i += 1
             while i < len(line) and line[i] != '"':
                 heredoc = CAT_HEREDOC.match(line, i)
                 if heredoc:
-                    add(heredoc.group(3))
+                    body = heredoc.group(5)
+                    add(re.sub(r"(?m)^\t+", "", body) if heredoc.group(1) else body)
                     i = heredoc.end()
                 elif line[i] == "\\" and line[i + 1 : i + 2] in ('"', "\\", "$", "`", "\n"):
                     add(line[i + 1].replace("\n", ""))
                     i += 2
+                elif line[i] == "`" or line.startswith("$(", i):
+                    i = substitution(i)
                 else:
-                    if line[i] == "`" or re.match(r"\$[\w({]", line[i : i + 2]):
+                    if re.match(r"\$[\w{]", line[i : i + 2]):
                         expands = True
                     add(line[i])
                     i += 1
             if i >= len(line):
                 raise ValueError("unterminated quote")
             i += 1
+        elif c == "`" or line.startswith("$(", i):
+            i = substitution(i)
         elif c == "#" and word is None:
             end = line.find("\n", i)
             i = len(line) if end < 0 else end
@@ -203,7 +247,7 @@ def commands(line):
                 word = None
             end_word()
             if heredoc and not line.startswith("<<<", i):
-                pending.append(heredoc.group(2))
+                pending.append((heredoc.group(1), next(filter(None, heredoc.groups()[1:]))))
                 i = heredoc.end()
             else:
                 while i < len(line) and line[i] in "<>&|":
@@ -215,13 +259,13 @@ def commands(line):
         elif c == "\n":
             end_command()
             i += 1
-            for tag in pending:
-                end = re.compile(rf"^\t*{tag}$", re.M).search(line, i)
+            for dash, tag in pending:
+                indent = r"\t*" if dash else ""
+                end = re.compile(rf"^{indent}{re.escape(tag)}$", re.M).search(line, i)
                 i = end.end() + 1 if end else len(line)
             pending = []
-        elif c in ";&|()`":
-            if c == "`":
-                expands = True
+        elif c in ";&|()":
+            depth += {"(": 1, ")": -1}.get(c, 0)
             end_command()
             i += 1
         else:
@@ -229,8 +273,10 @@ def commands(line):
                 expands = True
             add(c)
             i += 1
+    if closer:
+        raise ValueError("unterminated substitution")
     end_command()
-    return out
+    return i
 
 
 def program(words):
@@ -249,14 +295,21 @@ def program(words):
 
 
 def option(args, flag):
-    """The value given to a flag, as a Word, or None."""
+    """The value given to a flag, as a Word, or None. The app reads `_` in a flag as `-`."""
     for i, arg in enumerate(args):
-        if arg == flag and i + 1 < len(args):
-            return args[i + 1]
-        if arg.startswith(flag + "="):
-            value = Word(arg[len(flag) + 1 :])
+        if arg == "--":
+            break
+        name, equals, rest = arg.partition("=")
+        if name.startswith("--"):
+            name = "--" + name[2:].replace("_", "-")
+        if name != flag:
+            continue
+        if equals:
+            value = Word(rest)
             value.expands = arg.expands
             return value
+        if i + 1 < len(args):
+            return args[i + 1]
     return None
 
 
@@ -320,13 +373,12 @@ class Call:
         return story.get("projectText") or ""
 
 
-def invocations(line, cwd):
+def invocations(line, folder, earlier=False):
     """(program, arguments, folder, earlier) for each command the line runs.
 
     folder is None when only the shell could tell it; earlier says another
     command that could write a file runs first.
     """
-    folder, earlier = Path(cwd), False
     for words in commands(line):
         words = program(words)
         if not words:
@@ -335,11 +387,13 @@ def invocations(line, cwd):
         if name in ("bash", "sh", "zsh"):
             inner = next((args[i + 1] for i, a in enumerate(args[:-1]) if re.fullmatch(r"-\w*c", a)), None)
             if inner is not None:
-                yield from invocations(inner, folder or cwd)
+                yield from invocations(inner, folder, earlier)
         if name == "cd":
-            target = args[0] if args else Word(str(Path.home()))
+            operands = [a for a in args if a == "-" or not a.startswith("-")]
+            target = operands[0] if operands else Word(str(Path.home()))
             path = Path(os.path.expanduser(target))
-            folder = None if target.expands or (folder is None and not path.is_absolute()) else (folder or Path()) / path
+            unknown = target.expands or target == "-" or (folder is None and not path.is_absolute())
+            folder = None if unknown else (folder or Path()) / path
             continue
         yield name, args, folder, earlier
         if not name.startswith("infinitary-"):
@@ -348,25 +402,51 @@ def invocations(line, cwd):
 
 def calls(line, cwd):
     """Every command on the line that prepares, opens or cards a pull request."""
-    for name, args, folder, earlier in invocations(line, cwd):
+    for name, args, folder, earlier in invocations(line, Path(cwd)):
         if name == APP and args[:1] and args[0] in ("prepare", "open", "merge-card") and "--help" not in args:
             yield Call(args[0], args[1:], folder, earlier)
+
+
+def gh_words(args):
+    """gh's arguments that are neither flags nor their values, and the repository flag's value."""
+    plain, repo, rest = [], "", iter(args)
+    for arg in rest:
+        flag, value = None, ""
+        if arg.startswith("--"):
+            flag, equals, value = arg.partition("=")
+            if flag in GH_VALUE_FLAGS and not equals:
+                value = next(rest, "")
+        elif arg.startswith("-") and len(arg) > 1:
+            for at, short in enumerate(arg[1:], 1):
+                if short in GH_VALUE_SHORTS:
+                    flag = "--repo" if short == "R" else None
+                    value = arg[at + 1 :].removeprefix("=") or next(rest, "")
+                    break
+        else:
+            plain.append(arg)
+        if flag == "--repo":
+            repo = value
+    return plain, repo
 
 
 def find_merge(event):
     line = (event.get("tool_input") or {}).get("command") or ""
     try:
-        found = [args for name, args, _, _ in invocations(line, event.get("cwd") or os.getcwd()) if name == "gh" and args[:2] == ["pr", "merge"]]
+        found = [
+            gh_words(args)
+            for name, args, _, _ in invocations(line, Path(event.get("cwd") or os.getcwd()))
+            if name == "gh" and "--help" not in args
+        ]
     except ValueError as error:
-        if not re.search(r"gh\s+pr\s+merge", line):
+        if not re.search(r"\bgh\b[^\n;&|]*\bpr\s+merge\b", line):
             return
         raise Stop(f"Merge blocked: the command line could not be read ({error}). Run `gh pr merge <number>` by itself.")
+    found = [(plain, repo) for plain, repo in found if plain[:2] == ["pr", "merge"]]
     if len(found) > 1:
         raise Stop("Merge blocked: merge one pull request per command, so each one is checked.")
     if found:
-        args = found[0]
-        repo = option(args, "--repo") or option(args, "-R") or ""
-        print("merge", args[2] if len(args) > 2 else "", repo, sep="\n")
+        plain, repo = found[0]
+        print("merge", plain[2] if len(plain) > 2 else "", repo, sep="\n")
 
 
 def check_call(event):
@@ -389,7 +469,9 @@ def check_call(event):
         elif repository is not None:
             owner = own_owner()  # a project named without its owner is checked
         else:
-            owner = origin_owner(call.folder if call.folder and call.folder.is_dir() else cwd)
+            # A folder with no remote of its own, such as a temp folder, leaves the call on cwd's repository.
+            owner = origin_owner(call.folder) if call.folder and call.folder.is_dir() else None
+            owner = owner or origin_owner(cwd)
         if owner != own_owner():
             continue
         text = call.sent()
@@ -402,6 +484,9 @@ def check_call(event):
 
 
 def check_pull(pull):
+    # A bot writes its own description and cannot be asked to fill the template.
+    if (pull.get("author") or {}).get("is_bot"):
+        return
     parts = pull["url"].split("/")
     if parts[-4].lower() == own_owner():
         require(pull.get("body") or "", "in the pull request's description, then merge again.")
