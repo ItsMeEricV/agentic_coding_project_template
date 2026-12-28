@@ -123,7 +123,7 @@ Co-Authored-By: Claude <model version>
 
 **Rules:** Summary: exactly one sentence. What this PR does: **3 bullets max**, one line each — less is more; the diff carries the detail. Testing: manual verification only — never mention unit tests, linters, type checks, or build commands, since CI gates all of them before merge. What to Watch: the yaml block is the only content besides the standing alert line; `watch: none` plus `reason:` when nothing qualifies (schema and rules in the reference). Links: descriptive text, never naked URLs. Formatting: emoji-after-titles, blank line after each header, no `---` separators, conversational bullets.
 
-**In Infinitary** (`infinitary-change-axi`, no MCP create call): put the filled template in the story's `projectText`, which sits above the app's own write-up, so preflight and title rules still apply. Write the story file first, then run the command by itself with the file's full path. End `projectText`, after the `Co-Authored-By` line, with an open fold that you never close, so the app's write-up lands inside it:
+**In Infinitary** (`infinitary-change-axi`, no MCP create call): put the filled template in the story's `projectText`, which sits above the app's own write-up, so preflight and title rules still apply. End `projectText`, after the `Co-Authored-By` line, with an open fold that you never close, so the app's write-up lands inside it:
 
 ```text
 <details>
