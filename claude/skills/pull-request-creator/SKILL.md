@@ -57,7 +57,7 @@ Examples: `[Hidden Channels Modal] Logic updates - Phase 5`, `[Search] Improve a
 
 ## Body template (all sections, always)
 
-Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. In repositories with the same owner as this template, `hooks/require-review-before-merge.sh` stops a pull request that does. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
+Include every section in this order. If a section has nothing to say, write "None" and why — never omit the header or leave the template's own text. The last line of the body is the `Co-Authored-By` trailer with the model version powering the session — the only attribution line; omit the harness's `🤖 Generated with Claude Code` footer. The one thing that may follow it is the Infinitary fold below.
 
 ````markdown
 **Summary 📝**
