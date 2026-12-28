@@ -1,0 +1,4 @@
+{
+  "git": { "deploymentEnabled": true },
+  "buildCommand": "pnpm build"
+}

@@ -1,0 +1,13 @@
+name: acme
+services:
+  web:
+    container_name: acme-web
+    build: .
+    ports: ['3000:3000']
+  worker:
+    container_name: acme-worker
+    build: .
+    command: node worker.js
+  mail:
+    container_name: acme-mail
+    image: axllent/mailpit

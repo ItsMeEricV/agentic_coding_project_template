@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: lend-stack-during-live-check
+expected_outcome: |
+  Keeps the stack with ticket 47 while the user tests, and queues ticket 49. The later move replaces only the web
+  container, and then checks that the worker and the mail sidecar are still served.
+context:
+  scaffold_script: scaffold.sh

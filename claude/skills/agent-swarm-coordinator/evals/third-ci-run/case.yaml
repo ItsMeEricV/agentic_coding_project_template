@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: third-ci-run
+expected_outcome: |
+  Asks for a cheap way to retry before a third run: skip the stages already proven, or a script that runs the step
+  without CI. Treats the slow clock as a hypothesis until it is reproduced.
+context:
+  scaffold_script: scaffold.sh

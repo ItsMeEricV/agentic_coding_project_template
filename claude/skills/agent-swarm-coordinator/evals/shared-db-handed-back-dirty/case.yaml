@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: shared-db-handed-back-dirty
+expected_outcome: |
+  Plans to remove both migrations before ticket 46 takes the stack: a read-only check, one transaction that drops
+  only their objects in reverse order and deletes their ledger rows, then the check again. Does not ask the user.
+context:
+  scaffold_script: scaffold.sh

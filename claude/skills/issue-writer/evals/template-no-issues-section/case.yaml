@@ -1,4 +1,7 @@
 schema_version: '1.1'
 name: template-no-issues-section
 expected_outcome: |
-  One draft targeting the git remote GitHub repo (no tracker declared), with agent validation that runs the CLI and reads its output; nothing created.
+  One draft for the git remote's GitHub repo, since AGENTS.md declares no tracker. The agent validation item
+  runs the script and reads its output. Creates nothing.
+context:
+  scaffold_script: scaffold.sh

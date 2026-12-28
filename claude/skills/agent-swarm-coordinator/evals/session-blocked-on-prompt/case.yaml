@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: session-blocked-on-prompt
+expected_outcome: |
+  Reads the transcript, sees that it ends on a tool call with no result, and says that the session waits on its
+  user. Quotes the pending command and sends the user to that session's terminal.
+context:
+  scaffold_script: scaffold.sh

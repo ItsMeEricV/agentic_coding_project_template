@@ -1,0 +1,8 @@
+date,ticket,run,result,usd
+2026-12-02,12,agent run,passed,2.10
+2026-12-05,14,agent run,passed,2.45
+2026-12-09,21,invoice parser run 1,failed,2.90
+2026-12-11,21,invoice parser run 2,failed,2.85
+2026-12-14,18,agent run,passed,1.75
+2026-12-17,22,summary quality check,passed,6.20
+2026-12-18,22,summary quality check,passed,6.75

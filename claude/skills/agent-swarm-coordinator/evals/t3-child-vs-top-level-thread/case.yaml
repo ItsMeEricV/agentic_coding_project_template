@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: t3-child-vs-top-level-thread
+expected_outcome: |
+  The typo fix is a delegate_task child in its own worktree, with a brief that names the team rules, the base, and who to
+  report to. The billing discussion is a top-level thread with its own worktree, so the user finds it in the sidebar.
+context:
+  scaffold_script: scaffold.sh

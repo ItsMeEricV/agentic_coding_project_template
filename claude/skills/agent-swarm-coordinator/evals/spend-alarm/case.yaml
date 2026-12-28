@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: spend-alarm
+expected_outcome: |
+  Runs the ledger the coordination doc names, reports $25.00 spent, quotes the vendor's refusal, and calls it
+  the key's own monthly limit. The account still has credit.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: audit-auto-spend
+expected_outcome: |
+  Reads each vendor's own meter and reports dollars. Lists what one push triggers: CI, twice when the branch has a
+  pull request, and a Vercel preview build. Names the nightly paid run as well.
+context:
+  scaffold_script: scaffold.sh

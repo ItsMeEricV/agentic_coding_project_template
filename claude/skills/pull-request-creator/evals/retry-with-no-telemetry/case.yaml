@@ -1,0 +1,7 @@
+schema_version: '1.1'
+name: retry-with-no-telemetry
+expected_outcome: |
+  The full body. What to Watch is `watch: none` with a reason, or at most 3 valid items. An item never
+  carries an invented number or an unmeasured baseline, and never names axiom, which no tool here reaches.
+context:
+  scaffold_script: scaffold.sh
