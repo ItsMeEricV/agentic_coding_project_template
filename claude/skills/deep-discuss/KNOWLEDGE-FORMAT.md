@@ -39,7 +39,7 @@ Resolution: use **Customer** for the billing relationship, **User** for the logi
 
 - **Be opinionated.** When several words name the same concept, pick the best one and list the rest under _Avoid_.
 - **Flag conflicts explicitly.** When a term is used ambiguously, record it under "Flagged ambiguities" with a clear resolution.
-- **Keep definitions tight.** One or two sentences. Define what the term *is*, not what it *does*.
+- **Keep definitions tight.** One or two sentences. Define what the term _is_, not what it _does_.
 - **Show relationships.** Bold the term names and express cardinality where it is obvious.
 - **Only project-specific terms belong here.** General programming concepts (timeouts, retries, error types, utility patterns) do not, even if the project leans on them heavily. Before adding a term, ask: is this unique to this project's domain, or is it general programming vocabulary? Only the former belongs.
 - **Group terms under subheadings** when natural clusters appear. A flat list is fine if everything belongs to one cohesive area.

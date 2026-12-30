@@ -72,9 +72,9 @@ If you are an AI assistant (like Gemini or Claude) reading this file:
 
 ### Pre-Commit Checks
 
-Before committing any changes, run these checks in order and fix any failures:
+Before committing any changes, run `bash cli/check.sh` and fix any failures. It covers `cli/`, `hooks/` and formatting; add your project's own checks to it:
 
-1. **Format:** Run your project's formatter (e.g., `prettier` for JS/TS, `black` for Python, `gofmt` for Go).
+1. **Format:** Run your project's formatter (e.g., `npx --yes -- prettier@3 --check .` for JS/TS, `black` for Python, `gofmt` for Go).
 2. **Type Safety:** Run the type checker for your language (e.g., `tsc --noEmit` for TypeScript, `mypy` for Python, `go vet` for Go).
 3. **Tests:** Run your test suite (e.g., `vitest run`, `pytest`, `go test ./...`).
 

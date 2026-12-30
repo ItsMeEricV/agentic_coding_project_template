@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: checkout-from-sentry
 expected_outcome: |
   Ranks database queries by total time from the Sentry spans, so the coupon lookup comes first and the

@@ -1,6 +1,6 @@
 # RFC Format
 
-An RFC (Request for Comments) records *that* a decision was made and *why*. RFCs live in `docs/rfc/` with sequential numbering: `0001-slug.md`, `0002-slug.md`, and so on.
+An RFC (Request for Comments) records _that_ a decision was made and _why_. RFCs live in `docs/rfc/` with sequential numbering: `0001-slug.md`, `0002-slug.md`, and so on.
 
 Create the `docs/rfc/` directory lazily — only when the first RFC is needed.
 

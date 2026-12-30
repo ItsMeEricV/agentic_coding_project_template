@@ -14,17 +14,17 @@ The app runs AI coding sessions as steps (plan, implement, review). Each step-ru
 - A cheap subagent made the 98 step-run calls. It wrote one Markdown file of tables (per session, per step-run, rollups by step and model, rework list), so the main context never held the raw replies.
 - The Honeycomb queries, each one table in the pack:
 
-| Id | Query | Answered |
-| --- | --- | --- |
-| H1 | worker-core, `name in [step_run, step_run.attempt, agent.*, vm.*]`, by `name`: COUNT, P50, P95, MAX, SUM(duration_ms) | phase times |
-| H2 | `step_run` by `app.step_type, app.agent, app.outcome` | time per step type |
-| H3 | web root spans (`trace.parent_id does-not-exist`) by `name`: P50, P95, MAX | route latency |
-| H4 | web non-root spans by `root.name, name`, ordered by SUM | what fills a route |
-| H5 | worker-edge by `name, http.response.status_code, error.type` | vendor calls |
-| H6 | all datasets, `gen_ai.usage.input_tokens exists`, by `service.name, name, gen_ai.request.model`: SUM tokens and cost | spend by model |
-| H7 | `edge.model_proxy` by `app.session_id, app.step_run_id, model`: calls, cost, input per call | costliest step-runs |
-| H8 | `name starts-with db.` (the app's own prefix) by `name, parent.name`, ordered by SUM; then `duration_ms > 2000` | DB time |
-| H9 | `error = true` by `service.name, name, error.type` | errors and retries |
+| Id  | Query                                                                                                                 | Answered            |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| H1  | worker-core, `name in [step_run, step_run.attempt, agent.*, vm.*]`, by `name`: COUNT, P50, P95, MAX, SUM(duration_ms) | phase times         |
+| H2  | `step_run` by `app.step_type, app.agent, app.outcome`                                                                 | time per step type  |
+| H3  | web root spans (`trace.parent_id does-not-exist`) by `name`: P50, P95, MAX                                            | route latency       |
+| H4  | web non-root spans by `root.name, name`, ordered by SUM                                                               | what fills a route  |
+| H5  | worker-edge by `name, http.response.status_code, error.type`                                                          | vendor calls        |
+| H6  | all datasets, `gen_ai.usage.input_tokens exists`, by `service.name, name, gen_ai.request.model`: SUM tokens and cost  | spend by model      |
+| H7  | `edge.model_proxy` by `app.session_id, app.step_run_id, model`: calls, cost, input per call                           | costliest step-runs |
+| H8  | `name starts-with db.` (the app's own prefix) by `name, parent.name`, ordered by SUM; then `duration_ms > 2000`       | DB time             |
+| H9  | `error = true` by `service.name, name, error.type`                                                                    | errors and retries  |
 
 ## 3. What the data said
 

@@ -19,11 +19,13 @@ graph TD
 ## Tech Stack
 
 ### Frontend
+
 - **Framework:** Next.js (App Router)
 - **Styling:** Tailwind CSS (Vanilla CSS preferred for custom components)
 - **State:** TanStack Query for server state.
 
 ### Backend
+
 - **Runtime:** Node.js
 - **ORM:** Prisma or Drizzle
 - **Database:** PostgreSQL
@@ -35,24 +37,27 @@ graph TD
 - `/src/services`: External API wrappers or heavy data processing.
 
 ### Good Directory Constraint
+
 "All business logic resides in `/src/lib`. Components are strictly for presentation and must not contain `useEffect` for data fetching."
-*Utility: Prevents 'spaghetti code' and ensures predictable data flow.*
+_Utility: Prevents 'spaghetti code' and ensures predictable data flow._
 
 ### Bad Directory Constraint
+
 "Put files wherever they fit."
-*Utility: High friction for agents trying to locate existing patterns, leading to duplicate code.*
+_Utility: High friction for agents trying to locate existing patterns, leading to duplicate code._
 
 ## API Boundaries
 
 Describe how services interact.
+
 - **Example:** "The Mobile app consumes the same GraphQL endpoint as the Web app. No direct DB access for clients."
 
 ## Invariants
 
 The properties that must hold across layers, each with the code that enforces it. A PR that touches any listed path is a candidate for a focused review slice (the `agent-code-reviewer` skill reads this table when choosing them). State each so a reviewer could test it; name the enforcing files, not the whole package.
 
-| Invariant | Enforced in | Why it is load-bearing |
-| --- | --- | --- |
+| Invariant                                                 | Enforced in                                                                                                                    | Why it is load-bearing                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | _Example:_ a session that ends leaves no step-run pending | `packages/core/session/session-service.ts` (`endSession`), `apps/dispatcher-core/src/workflows/session-workflow.ts` (`finish`) | a pending row after end would hold a token and a sandbox nothing will ever release |
 
 ## Production Deployment Checklist
@@ -63,10 +68,10 @@ _Purpose: Ensure nothing is missed when deploying to production. Add this sectio
 
 Document every required env var with its purpose and how to obtain it. Make sure your `.env` files are secured for agentic work prior to deploying to production. Consider tools like [VestAuth](https://github.com/vestauth/vestauth) or similar secrets management solutions to prevent AI agents from accidentally leaking credentials.
 
-| Key | Description | How to Obtain |
-|-----|-------------|---------------|
+| Key            | Description                             | How to Obtain                         |
+| -------------- | --------------------------------------- | ------------------------------------- |
 | `DATABASE_URL` | Production PostgreSQL connection string | Provision a managed Postgres instance |
-| `AUTH_SECRET` | Token signing secret | `openssl rand -hex 32` |
+| `AUTH_SECRET`  | Token signing secret                    | `openssl rand -hex 32`                |
 
 **Client-side env vars need a framework public-prefix.** Bundlers strip non-public env vars from client bundles for security, so a Sentry / PostHog / log-collector `enabled` flag that reads `process.env.SENTRY_DSN` from a `'use client'` component (or any browser-bundled module) silently disables in every browser. Use the framework's public-prefix convention: `NEXT_PUBLIC_*` (Next.js), `VITE_*` (Vite), `REACT_APP_*` (CRA), `PUBLIC_*` (Astro / SvelteKit). When the same flag must read on both runtimes, define both (`SENTRY_DSN` for the server, `NEXT_PUBLIC_SENTRY_DSN` for the client) and document the pair.
 

@@ -16,7 +16,7 @@ Use Chrome for Testing rather than system Chrome because it is versioned and doe
 supports Google Chrome and Chrome for Testing only.
 
 **Pinning vs. `--channel`:** the server's `--channel stable|beta|dev|canary` flag
-uses whatever Chrome of that channel is *installed on the system* — version
+uses whatever Chrome of that channel is _installed on the system_ — version
 drifts as the OS updates it, and it fails if none is installed. Installing a
 specific Chrome for Testing build and passing `--executable-path` is what makes
 runs self-contained and reproducible. That is what this skill sets up.

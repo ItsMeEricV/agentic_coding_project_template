@@ -27,7 +27,7 @@ Two contributing causes:
 
 1. **Mechanical gap** — no `Bash` guard. This spec fixes it.
 2. **Ambiguous memory note** — a note reading "run prettier from project root" was
-   interpreted as the *main* repo root rather than the worktree root. That note
+   interpreted as the _main_ repo root rather than the worktree root. That note
    lives in the habit_tracker project's memory, not this template; tighten it
    there separately. Out of scope here.
 
@@ -38,7 +38,7 @@ rather than trying to classify which commands mutate files. Rationale:
 
 - Deterministically catches the observed failure class.
 - Near-zero false positives: a worktree session rarely has a legitimate reason to
-  `cd` into a *different* worktree.
+  `cd` into a _different_ worktree.
 - **No command allowlist to maintain.** An unmaintained per-tool list is the same
   brittleness class that caused this bug (the next formatter would reopen the gap).
 
@@ -109,14 +109,14 @@ Behavior is otherwise unchanged.
 Plain bash, no bats dependency. Sets up a temp main repo plus a nested
 `git worktree`, pipes crafted hook-input JSON into the hook, asserts exit codes:
 
-| Case                                             | Expect |
-| ------------------------------------------------ | ------ |
-| `cd <other-worktree> && prettier --write …`      | 2      |
-| `cd web && prettier --write src/…` (in-tree)     | 0      |
-| command with no `cd`                             | 0      |
-| `cd /tmp && …` (outside any repo)                | 0      |
-| `cd ..`-escape out of the worktree               | 2      |
-| cwd not in a repo                                | 0      |
+| Case                                         | Expect |
+| -------------------------------------------- | ------ |
+| `cd <other-worktree> && prettier --write …`  | 2      |
+| `cd web && prettier --write src/…` (in-tree) | 0      |
+| command with no `cd`                         | 0      |
+| `cd /tmp && …` (outside any repo)            | 0      |
+| `cd ..`-escape out of the worktree           | 2      |
+| cwd not in a repo                            | 0      |
 
 Runs standalone (`bash hooks/test-enforce-worktree-boundary-bash.sh`); exits
 non-zero if any assertion fails.
