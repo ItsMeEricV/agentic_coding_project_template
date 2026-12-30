@@ -13,7 +13,7 @@
 
 ## Decisions
 
-**The access method *is* the wire protocol.** The obvious schema — `access_method = "direct_api" | "openrouter"` plus an `id` — is underspecified: `direct_api` cannot tell the script whether to speak Gemini's `generateContent` (system_instruction/contents/parts, key in the query string) or OpenAI's `/v1/responses` (instructions/input, Bearer header). Rather than add a second field the validator would have to keep consistent with the first, the enum itself names the protocol. Adding a direct provider later means a new enum value and a new adapter class — one field, no inference from model ids.
+**The access method _is_ the wire protocol.** The obvious schema — `access_method = "direct_api" | "openrouter"` plus an `id` — is underspecified: `direct_api` cannot tell the script whether to speak Gemini's `generateContent` (system_instruction/contents/parts, key in the query string) or OpenAI's `/v1/responses` (instructions/input, Bearer header). Rather than add a second field the validator would have to keep consistent with the first, the enum itself names the protocol. Adding a direct provider later means a new enum value and a new adapter class — one field, no inference from model ids.
 
 **The roster lives in the repo, not in `~/.claude`.** This repository is a project template: everything a fork needs must travel with the fork. A `~/.claude` tier would make the roster unversioned, undiffable, and invisible to the project. The path is `Path(__file__).parent / "agent_reviewer.toml"`, with no env-var override — a second lookup site earned nothing once the user tier was rejected.
 

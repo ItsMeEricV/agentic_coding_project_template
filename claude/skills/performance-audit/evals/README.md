@@ -2,12 +2,12 @@
 
 Four cases for `claude plugin eval`. Each builds the sample project in `sample/`: a small app with a telemetry export that hides a few traps, listed at the top of `sample/build.py`.
 
-| Case | What it checks |
-| --- | --- |
-| `agent-jobs-speed-and-tokens` | A full audit, which rejects the second model's wrong claims |
-| `checkout-from-sentry` | Queries ranked by total time; finishes without a second model |
-| `infra-cost-without-bills` | Asks for the bill instead of guessing dollars |
-| `add-a-span` | The skill stays out of an instrumentation task |
+| Case                          | What it checks                                                |
+| ----------------------------- | ------------------------------------------------------------- |
+| `agent-jobs-speed-and-tokens` | A full audit, which rejects the second model's wrong claims   |
+| `checkout-from-sentry`        | Queries ranked by total time; finishes without a second model |
+| `infra-cost-without-bills`    | Asks for the bill instead of guessing dollars                 |
+| `add-a-span`                  | The skill stays out of an instrumentation task                |
 
 **Every run is a real, billed model run.** Start with one run per case, and no comparison run without the skill:
 

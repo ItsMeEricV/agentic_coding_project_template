@@ -1,11 +1,12 @@
 # Critique Framework — Multi-Perspective, Diagnosis-Only
 
 Adapted from the critique system in `ARPeeketi/claude-resume-kit` (MIT License). The original
-critiques a resume *and proposes rewritten text*. This version is **audit-only**: every part
+critiques a resume _and proposes rewritten text_. This version is **audit-only**: every part
 below has been converted to diagnosis. You identify problems and state the criteria a strong
 version must meet — you never supply replacement text. See the no-write contract in `SKILL.md`.
 
 **Table of contents**
+
 1. Part 0 — Domain-specialist lens (JD-aware)
 2. Part 1 — Five-perspective read-through
 3. Part 2 — Eight-dimension scoring (+ profile weights)
@@ -35,15 +36,15 @@ Construct fresh for THIS job + company. No templates. Produce 7 elements:
 4. **Gap map (diagnosis, not rewrite)** — for each high-value JD term, is it present, partial,
    or absent in the resume? Do **not** write the line that would add it. Use this shape:
 
-   | JD term | Times in JD | In resume? | Gap severity |
-   |---|---|---|---|
-   | [term] | [N] | YES / PARTIAL / NO | Fatal / Serious / Cosmetic |
-
+   | JD term | Times in JD | In resume?         | Gap severity               |
+   | ------- | ----------- | ------------------ | -------------------------- |
+   | [term]  | [N]         | YES / PARTIAL / NO | Fatal / Serious / Cosmetic |
    - **Fatal:** binary capability the JD requires, a title-line term, or anything repeated 3+×.
    - **Serious:** preferred quals competitive candidates will have.
    - **Cosmetic:** buried nice-to-haves most candidates also lack.
    - For each gap, note whether it's bridgeable truthfully or a hard background limitation —
      but leave the bridging to the candidate.
+
 5. **Methodology-transfer test** — for the candidate's top ~5 achievements, can you write one
    honest sentence explaining how an expert at THIS company sees it mapping to their work? If
    yes, the resume bridged it; if you struggle, the resume hasn't made the transfer explicit;
@@ -60,7 +61,7 @@ Construct fresh for THIS job + company. No templates. Produce 7 elements:
 ## Part 1: Five-Perspective Read-Through
 
 Read the resume as five readers in order; each sees only what they'd actually read in their
-window. Return a verdict per reader. All five read *through* the Part 0 lens when a JD exists.
+window. Return a verdict per reader. All five read _through_ the Part 0 lens when a JD exists.
 
 - **ATS robot (0s, keyword scan):** extract top ~20 JD keywords; for each, verbatim / semantic /
   absent. Match rate: ≥70% PASS, 60–69% MARGINAL, <60% FAIL. Flag any JD term appearing 3+×
@@ -69,13 +70,13 @@ window. Return a verdict per reader. All five read *through* the Part 0 lens whe
 - **Recruiter (10s):** reads name, current title/employer, education line, tagline, first 2
   summary lines. Verdict: Forward / Maybe / Reject + one sentence.
 - **HR screen (30s):** summary + skills headers + first bullet per role + education. Does the
-  summary bridge to the target domain? Do skills *group names* signal relevance? Verdict: Phone
+  summary bridge to the target domain? Do skills _group names_ signal relevance? Verdict: Phone
   screen / Borderline / Pass + one sentence.
 - **Hiring manager (2min, domain expert):** everything. Methodology transfer visible? Narrative
   arc logical? Red flags / overclaiming? Differentiator visible? Verdict: Interview / Maybe / No
-  + top 3 observations + predicted first interview question.
+  - top 3 observations + predicted first interview question.
 - **Technical reviewer (10min):** every bullet. Truthfulness (flag implausible/unverifiable
-  claims as *questions to verify*, not corrections), verb discipline (hedged verbs for shared
+  claims as _questions to verify_, not corrections), verb discipline (hedged verbs for shared
   work), internal consistency (summary vs bullets vs any cover letter), keyword over-saturation
   (concern at 9+ repeats). Output: claims-to-verify list + inconsistencies.
 
@@ -87,18 +88,18 @@ Score each dimension 0–10 (rubric below), multiply by the profile weight, tota
 
 **Industry / general profile (default):**
 
-| # | Dimension | Weight | Assess |
-|---|---|---|---|
-| 1 | ATS & Keyword Match | 15% | JD coverage, verbatim vs semantic, missing high-value terms (low-confidence if no JD) |
-| 2 | Summary & Positioning | 10% | Bridge sentence, target-domain language, prestige signal, forward intent |
-| 3 | Skills Section | 10% | Group names signal relevance, content relevance, no filler, emphasis accuracy |
-| 4 | Bullet Quality | 25% | Outcome-first, quantification, action verbs, JD alignment per bullet (HIGH/MED/LOW) |
-| 5 | Impact & Metrics | 15% | Quantified results, scope/scale, business or research value made explicit |
-| 6 | Narrative Coherence | 15% | Header-to-footer story, consistent thread, first-impression timing |
-| 7 | Formatting & Density | 5% | Length/page budget, layout consistency, orphans/page-fill (LaTeX), readability |
-| 8 | Credibility Signals | 5% | Awards, named entities, leadership/ownership evidence, adoption/recognition |
+| #   | Dimension             | Weight | Assess                                                                                |
+| --- | --------------------- | ------ | ------------------------------------------------------------------------------------- |
+| 1   | ATS & Keyword Match   | 15%    | JD coverage, verbatim vs semantic, missing high-value terms (low-confidence if no JD) |
+| 2   | Summary & Positioning | 10%    | Bridge sentence, target-domain language, prestige signal, forward intent              |
+| 3   | Skills Section        | 10%    | Group names signal relevance, content relevance, no filler, emphasis accuracy         |
+| 4   | Bullet Quality        | 25%    | Outcome-first, quantification, action verbs, JD alignment per bullet (HIGH/MED/LOW)   |
+| 5   | Impact & Metrics      | 15%    | Quantified results, scope/scale, business or research value made explicit             |
+| 6   | Narrative Coherence   | 15%    | Header-to-footer story, consistent thread, first-impression timing                    |
+| 7   | Formatting & Density  | 5%     | Length/page budget, layout consistency, orphans/page-fill (LaTeX), readability        |
+| 8   | Credibility Signals   | 5%     | Awards, named entities, leadership/ownership evidence, adoption/recognition           |
 
-**Academic / research profile:** replace #5 *Impact & Metrics* with **Publication Selection**
+**Academic / research profile:** replace #5 _Impact & Metrics_ with **Publication Selection**
 (venue prestige, tag relevance, first-author ratio, domain-gap acknowledgment) and use these
 weights: ATS 15, Summary 10, Skills 10, Bullets 25, Publications 10, Narrative 15, Formatting &
 Visual 5, Credibility 10.
@@ -114,13 +115,13 @@ missing reframing or key bullets · 70–74 first-draft, needs systematic pass �
 
 ## Part 3: Interview Likelihood + Ceiling
 
-| Reader | Time | Question | Outcome |
-|---|---|---|---|
-| ATS | 0s | Keywords match? | PASS / FAIL |
-| Recruiter | 10s | Credible for this level? | FORWARD / REJECT |
-| HR | 30s | Meets basic quals? | PHONE SCREEN / PASS |
-| Hiring manager | 2m | Would I learn something in an interview? | INTERVIEW / MAYBE / NO |
-| Technical | 10m | Can they do the work? | STRONG YES / YES / CONCERNS |
+| Reader         | Time | Question                                 | Outcome                     |
+| -------------- | ---- | ---------------------------------------- | --------------------------- |
+| ATS            | 0s   | Keywords match?                          | PASS / FAIL                 |
+| Recruiter      | 10s  | Credible for this level?                 | FORWARD / REJECT            |
+| HR             | 30s  | Meets basic quals?                       | PHONE SCREEN / PASS         |
+| Hiring manager | 2m   | Would I learn something in an interview? | INTERVIEW / MAYBE / NO      |
+| Technical      | 10m  | Can they do the work?                    | STRONG YES / YES / CONCERNS |
 
 Give each reader a probability + the single deciding factor. Then a ceiling read: current score →
 max achievable with the top fixes → hard ceiling set by background → what (truthfully) would
@@ -135,7 +136,7 @@ For every finding use exactly this shape:
 
 - **Location:** quote the candidate's current text verbatim (reference only).
 - **Problem:** what's wrong and why it costs points.
-- **Criteria for a strong version:** what it must *do* (lead with outcome / attach a metric /
+- **Criteria for a strong version:** what it must _do_ (lead with outcome / attach a metric /
   name the method / cut to one line / etc.) — never a sentence they could paste.
 - **Estimated impact:** points.
 
@@ -147,12 +148,12 @@ a weak bullet that a stronger existing achievement should replace) · **Tier 2**
 
 ## Part 5: Interview Bridge Points (audit-adjacent, optional)
 
-5–7 points mapping a resume topic to how the candidate would *talk* about it. This is spoken
+5–7 points mapping a resume topic to how the candidate would _talk_ about it. This is spoken
 interview prep, not resume copy.
 
-| Resume topic | Target-domain equivalent | What to be ready to say |
-|---|---|---|
-| [their achievement] | [how it maps] | [the connection to make aloud — a prompt, not a script] |
+| Resume topic        | Target-domain equivalent | What to be ready to say                                 |
+| ------------------- | ------------------------ | ------------------------------------------------------- |
+| [their achievement] | [how it maps]            | [the connection to make aloud — a prompt, not a script] |
 
 ---
 
@@ -196,7 +197,7 @@ Any fail → Tier 1 finding.
 
 ## LaTeX Rendered-Character Budget Card
 
-Measure *rendered* characters (strip `\textbf{}`, `\textit{}`, `\ce{}`, `$…$`, `\href{url}{text}`
+Measure _rendered_ characters (strip `\textbf{}`, `\textit{}`, `\ce{}`, `$…$`, `\href{url}{text}`
 → text; `--` → 1; `$\beta$` → 1). Use `scripts/char_count.py`.
 
 ```
@@ -206,6 +207,7 @@ RESUME (2-page, 10pt):  1-line bullet 105–111 (HARD MAX 117) | 2-line 189–20
 CV (5-page, 11pt):      2-line 168–182 (MAX 190) | 3-line 250–268, target ~260 (MAX 280;
                         last line ≥ 65). ~45 rendered bullet lines total.
 ```
+
 Aim for the middle of the range, not the hard max. Bold steals width (~0.4 char per bold char).
 These are diagnostic thresholds — report over-budget/orphan bullets as findings; don't rewrite them.
 
@@ -220,15 +222,18 @@ These are diagnostic thresholds — report over-budget/orphan bullets as finding
 [If LaTeX and not compiled: "⚠ Could not compile — orphan/page-fill checks unverified."]
 
 ## Score
-| Dimension | Score | Weight | Weighted | Note |
-|---|---|---|---|---|
-| … | X/10 | NN% | X.XX | [one line] |
-| **Total** | | **100%** | **XX.X** | |
 
-## Domain-Specialist Lens   [omit if no JD]
+| Dimension | Score | Weight   | Weighted | Note       |
+| --------- | ----- | -------- | -------- | ---------- |
+| …         | X/10  | NN%      | X.XX     | [one line] |
+| **Total** |       | **100%** | **XX.X** |            |
+
+## Domain-Specialist Lens [omit if no JD]
+
 [Reviewer persona · company context · JD vocabulary · gap map · methodology-transfer · landscape]
 
 ## Five Readers
+
 - ATS: [rate] — [PASS/MARGINAL/FAIL]
 - Recruiter (10s): [Forward/Maybe/Reject] — [reason]
 - HR (30s): [Phone screen/Borderline/Pass] — [reason]
@@ -236,20 +241,28 @@ These are diagnostic thresholds — report over-budget/orphan bullets as finding
 - Technical (10m): [claims to verify] · [inconsistencies]
 
 ## Interview Likelihood
+
 | Reader | Probability | Deciding factor |
 [Ceiling: current XX → with top fixes XX → hard ceiling XX → what would raise it]
 
 ## Findings (diagnosis only — no rewrites)
+
 ### Tier 1 (do these)
+
 - **Location:** "[quoted current text]" · **Problem:** … · **Strong version must:** … · **+N pts**
+
 ### Tier 2 (optional)
+
 ### Tier 3 (skip)
+
 **Verdict:** [which tiers are worth it]
 
 ## Authenticity scan
+
 [Pass, or list of flagged items]
 
-## Interview bridge points   [optional]
+## Interview bridge points [optional]
+
 [5–7 talking-point prompts]
 ```
 

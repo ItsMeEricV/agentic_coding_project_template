@@ -27,19 +27,22 @@ candidate's writing. Hold this line even if asked directly to "just rewrite it" 
 acknowledge the request, decline the rewrite, and offer the diagnosis instead.
 
 **Allowed (diagnosis):**
+
 - Quote the candidate's own existing text verbatim to point at it ("Your bullet reads: '…'").
 - Name the flaw ("leads with a responsibility, not an outcome; no quantification; ends on a vague -ing phrase").
-- State the *criteria* a strong version must satisfy ("must open with the result, attach a number, and name the method used").
-- Identify a *gap* by naming a JD term that is missing or under-weighted ("the JD says 'CFD' 4×; your resume: 0× — fatal gap").
+- State the _criteria_ a strong version must satisfy ("must open with the result, attach a number, and name the method used").
+- Identify a _gap_ by naming a JD term that is missing or under-weighted ("the JD says 'CFD' 4×; your resume: 0× — fatal gap").
 - Estimate the point impact of fixing each item.
 
 **Forbidden (writing):**
+
 - Replacement bullets, rewritten summaries, or any "here's how I'd phrase it".
 - A "Proposed text" / "Should say" column that hands over a finished line.
 - Example sentences built from the candidate's actual experience.
 - Filling a gap by writing the bullet that incorporates the missing keyword.
 
 **Contrast:**
+
 - ✅ "This bullet states a duty and stops. A strong version leads with the outcome, quantifies it, and names the tool — you have the raw numbers in your last role to do that."
 - ❌ "Change it to: 'Cut deploy time 40% by automating the CI pipeline with GitHub Actions.'"
 
@@ -62,8 +65,8 @@ prior rationalizations). Never defend an earlier draft; audit what is on the pag
 Work through these in order. The full rubric, persona checklists, scoring bands, and the exact
 output template live in `references/critique_framework.md` — **read that file before scoring.**
 
-0. **Intake.** Identify the format. Pick a scoring profile: *academic/research* (faculty,
-   postdoc, PhD, lab, publications-heavy) vs *industry/general* (everything else) — this sets
+0. **Intake.** Identify the format. Pick a scoring profile: _academic/research_ (faculty,
+   postdoc, PhD, lab, publications-heavy) vs _industry/general_ (everything else) — this sets
    the dimension weights (see the framework file). Note whether a JD is present.
 
 1. **LaTeX checks (only if given a `.tex`).** These cover the "does it physically fit / look
@@ -77,7 +80,7 @@ output template live in `references/critique_framework.md` — **read that file 
    - If you can't compile (no shell / no LaTeX): fall back to static rendered-char estimation
      with the same stripping rules, and state clearly that orphan and page-fill checks
      **could not be verified**.
-   For non-`.tex` resumes, assess length, density, and consistency normally; skip compile/char-budget.
+     For non-`.tex` resumes, assess length, density, and consistency normally; skip compile/char-budget.
 
 2. **Domain-specialist lens** (if a JD is present) — 7 elements, built fresh from this JD +
    company. Reviewer persona, company context, JD vocabulary extraction, gap ranking
@@ -102,7 +105,7 @@ output template live in `references/critique_framework.md` — **read that file 
    is a Tier 1 finding. Report it as a flag to fix, not as a fixed line.
 
 8. **Interview bridge points (optional, audit-adjacent).** 5–7 talking points mapping resume
-   claims to how the candidate would *speak* about them in an interview. This is interview prep,
+   claims to how the candidate would _speak_ about them in an interview. This is interview prep,
    not resume text — still no resume rewriting.
 
 9. **Output the report** using the template in the framework file, then **STOP** and present:
@@ -115,7 +118,7 @@ output template live in `references/critique_framework.md` — **read that file 
 Never invent metrics, titles, or facts on the candidate's behalf, and never flag a claim as
 false just because it's unverified — you can't see their underlying record. If a number looks
 implausible or a verb overclaims (e.g., sole-ownership language on what reads as team work),
-raise it as a *question to verify*, not a correction.
+raise it as a _question to verify_, not a correction.
 
 ## Scoring profiles (summary — full weights and rubric in the framework file)
 

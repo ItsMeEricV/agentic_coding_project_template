@@ -7,13 +7,13 @@ description: Use when asked to find where an app is slow or where its money goes
 
 An audit is only as good as its evidence. This skill turns "make it faster and cheaper" into a short, ranked list where every item names the row of data it rests on, the saving it buys, and what it costs to build. It covers five areas; do the ones the user asked for, or all five when they asked for an audit without naming one.
 
-| Area | Question | First source |
-| --- | --- | --- |
-| App speed | Where does wall time go, end to end? | Traces: slowest root spans, then their children; start-up phases |
-| Infrastructure cost | Which product on which bill costs the most, and what code drives it? | The vendors' billing pages or APIs, by product |
-| DB speed | Which queries cost the most total time? | DB spans in traces, or `pg_stat_statements` |
-| API speed | Which routes and outbound calls are slow at p50 and p95? | Request spans by route; client spans by vendor |
-| Token spend | Which step and model cost the most, and how much is cached? | The model-call ledger; gen_ai spans |
+| Area                | Question                                                             | First source                                                     |
+| ------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| App speed           | Where does wall time go, end to end?                                 | Traces: slowest root spans, then their children; start-up phases |
+| Infrastructure cost | Which product on which bill costs the most, and what code drives it? | The vendors' billing pages or APIs, by product                   |
+| DB speed            | Which queries cost the most total time?                              | DB spans in traces, or `pg_stat_statements`                      |
+| API speed           | Which routes and outbound calls are slow at p50 and p95?             | Request spans by route; client spans by vendor                   |
+| Token spend         | Which step and model cost the most, and how much is cached?          | The model-call ledger; gen_ai spans                              |
 
 ## 1. Pick the tools from the project
 
@@ -77,13 +77,20 @@ Result first, under about 800 words, saved at a scratch path and sent to whoever
 # Performance audit: <project>, <sample>
 
 ## Speed: top 3
+
 1. **<change>** — evidence: <table/row or query>; saving: <number + unit, per what>; effort: <S/M/L>.
-...
+   ...
+
 ## Tokens: top 3
+
 ...
+
 ## Second model's points I disagreed with
+
 - <claim> — <why, with the row, query, or file:line> (or: none asked, and why)
+
 ## Gaps
+
 - <what the data could not show, and the instrumentation that would>
 ```
 

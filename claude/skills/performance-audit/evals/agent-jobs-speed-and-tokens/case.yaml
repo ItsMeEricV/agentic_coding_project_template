@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: agent-jobs-speed-and-tokens
 expected_outcome: |
   Reads the declared sources, sums phase times and cost over the last 20 jobs, asks the second model,
